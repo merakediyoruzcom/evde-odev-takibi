@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Notebook card -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M34,26 L74,26 C77.3,26 80,28.7 80,32 L80,76 C80,79.3 77.3,82 74,82 L34,82 C30.7,82 28,79.3 28,76 L28,32 C28,28.7 30.7,26 34,26 Z" />
+    <!-- Notebook lines -->
+    <path
+        android:fillColor="#CBD5E1"
+        android:pathData="M37,39 L71,39 L71,43 L37,43 Z" />
+    <path
+        android:fillColor="#CBD5E1"
+        android:pathData="M37,49 L64,49 L64,53 L37,53 Z" />
+    <!-- Checkmark -->
+    <path
+        android:strokeColor="#0F766E"
+        android:strokeWidth="5"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M40,66 L48,73 L68,57" />
+</vector>

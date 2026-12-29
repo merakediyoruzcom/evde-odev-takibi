@@ -1,0 +1,1754 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Evde Ödev Takibi · Sürüm 1.3</title>
+  <style>
+    :root {
+      --background: #f8fafc;
+      --card: #ffffff;
+      --secondary: #f1f5f9;
+      --secondary-foreground: #1e293b;
+      --foreground: #0f172a;
+      --muted-foreground: #475569;
+      --border: #cbd5e1;
+      --primary: #0f766e;
+      --primary-foreground: #ffffff;
+      --link: #0f766e;
+      --success: #15803d;
+      --warning: #b45309;
+      --error: #b91c1c;
+      --chart-1: #0f766e;
+      --chart-2: #64748b;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --background: #0f172a;
+        --card: #1e293b;
+        --secondary: #263449;
+        --secondary-foreground: #e2e8f0;
+        --foreground: #f8fafc;
+        --muted-foreground: #94a3b8;
+        --border: #334155;
+        --primary: #2dd4bf;
+        --primary-foreground: #042f2e;
+        --link: #2dd4bf;
+        --success: #4ade80;
+        --warning: #fbbf24;
+        --error: #f87171;
+        --chart-1: #2dd4bf;
+        --chart-2: #94a3b8;
+      }
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+
+    body {
+      background-color: var(--background);
+      color: var(--foreground);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen, sans-serif;
+      font-size: 14px;
+      line-height: 1.5;
+      margin: 0;
+      padding: 0;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    a { color: var(--link); }
+    h1, h2, h3, p { margin: 0; }
+    .sr-only {
+      position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+      overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0;
+    }
+
+    /* Layout utilities */
+    .app-shell { min-height: 100vh; display: flex; flex-direction: column; }
+    .container { max-width: 1120px; width: 100%; margin: 0 auto; padding: 0 16px; }
+    .main-content { flex: 1; padding: 20px 16px 32px; max-width: 1120px; width: 100%; margin: 0 auto; }
+
+    .header {
+      position: sticky; top: 0; z-index: 30;
+      background: var(--card); border-bottom: 1px solid var(--border);
+    }
+    .header-top {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+      gap: 10px; padding: 10px 16px; max-width: 1120px; margin: 0 auto;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .brand-mark {
+      width: 36px; height: 36px; border-radius: 9px; flex-shrink: 0;
+      background: var(--primary); color: var(--primary-foreground);
+      display: flex; align-items: center; justify-content: center;
+      font-weight: 700; font-size: 14px;
+    }
+    .brand-title { font-size: 15px; font-weight: 700; line-height: 1.25; }
+    .brand-sub { font-size: 12px; color: var(--muted-foreground); }
+
+    .header-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+    .ctrl-group { display: flex; align-items: center; gap: 4px; }
+
+    /* Horizontal scrollable stage nav */
+    .stage-nav-wrap {
+      border-top: 1px solid var(--border);
+      overflow-x: auto; -webkit-overflow-scrolling: touch;
+      scrollbar-width: none;
+    }
+    .stage-nav-wrap::-webkit-scrollbar { display: none; }
+    .stage-nav {
+      display: flex; align-items: center; gap: 4px;
+      max-width: 1120px; margin: 0 auto; padding: 0 12px;
+    }
+    .nav-item {
+      position: relative; flex: none; white-space: nowrap;
+      background: transparent; border: 0; cursor: pointer;
+      padding: 10px 12px; font-size: 13px; font-weight: 500;
+      color: var(--muted-foreground);
+    }
+    .nav-item[aria-current="page"] {
+      color: var(--primary); font-weight: 600;
+    }
+    .nav-item[aria-current="page"]::after {
+      content: ""; position: absolute; left: 0; right: 0; bottom: 0;
+      border-bottom: 3px solid var(--primary);
+    }
+
+    .status-strip {
+      background: var(--secondary); border-bottom: 1px solid var(--border);
+      font-size: 12px; color: var(--muted-foreground);
+    }
+    .status-inner {
+      max-width: 1120px; margin: 0 auto; padding: 8px 16px;
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px;
+    }
+    .link-btn {
+      background: transparent; border: 0; padding: 0; cursor: pointer;
+      color: var(--muted-foreground); text-decoration: underline; font-size: 12px;
+    }
+
+    /* Cards & spacing */
+    .stack-lg > * + * { margin-top: 18px; }
+    .stack-md > * + * { margin-top: 12px; }
+    .stack-sm > * + * { margin-top: 8px; }
+
+    .surface-card {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 12px; padding: 16px;
+    }
+    .sub-card {
+      background: var(--background); border: 1px solid var(--border);
+      border-radius: 10px; padding: 12px;
+    }
+    .callout-card {
+      background: var(--secondary); border: 1px solid var(--border);
+      border-radius: 10px; padding: 12px;
+    }
+
+    .section-head {
+      display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 12px;
+    }
+    .section-title { font-size: 18px; font-weight: 700; }
+    .section-desc { font-size: 13px; color: var(--muted-foreground); margin-top: 3px; }
+    .card-title { font-size: 14px; font-weight: 700; }
+    .muted { color: var(--muted-foreground); }
+    .text-xs { font-size: 12px; }
+    .text-sm { font-size: 13px; }
+    .font-mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+    .font-bold { font-weight: 700; }
+
+    /* Grids */
+    .grid { display: grid; gap: 12px; }
+    .grid-2 { grid-template-columns: 1fr; }
+    .grid-3 { grid-template-columns: 1fr; }
+    .grid-4 { grid-template-columns: 1fr 1fr; }
+    .grid-5 { grid-template-columns: 1fr 1fr; }
+
+    @media (min-width: 640px) {
+      .grid-2 { grid-template-columns: repeat(2, 1fr); }
+      .grid-4 { grid-template-columns: repeat(4, 1fr); }
+      .grid-5 { grid-template-columns: repeat(5, 1fr); }
+    }
+    @media (min-width: 820px) {
+      .grid-3 { grid-template-columns: repeat(3, 1fr); }
+    }
+
+    .row-between { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+    .row-wrap { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+
+    /* Form controls */
+    label.field-label { display: block; font-size: 12px; font-weight: 600; margin-bottom: 4px; }
+    input[type="text"], input[type="number"], input[type="date"], select, textarea {
+      background: var(--background); color: var(--foreground);
+      border: 1px solid var(--border); border-radius: 8px;
+      padding: 8px 10px; font-size: 14px; font-family: inherit; width: 100%;
+    }
+    select.compact { width: auto; padding: 5px 8px; font-size: 12px; font-weight: 600; }
+    input:focus, select:focus, textarea:focus {
+      outline: 2px solid var(--primary); outline-offset: 1px; border-color: var(--primary);
+    }
+    input[type="checkbox"], input[type="radio"], input[type="range"] {
+      accent-color: var(--primary);
+    }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      border-radius: 8px; padding: 8px 13px; font-size: 13px; font-weight: 600;
+      cursor: pointer; border: 1px solid transparent; font-family: inherit;
+    }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn-sm { padding: 5px 10px; font-size: 12px; }
+    .btn-primary { background: var(--primary); color: var(--primary-foreground); }
+    .btn-secondary { background: var(--secondary); color: var(--secondary-foreground); border-color: var(--border); }
+    .btn-ghost { background: transparent; color: var(--foreground); border-color: var(--border); }
+
+    /* Badges */
+    .badge {
+      display: inline-flex; align-items: center; gap: 4px;
+      padding: 2px 8px; border-radius: 999px; font-size: 12px; font-weight: 600;
+      border: 1px solid var(--border); background: var(--secondary); color: var(--secondary-foreground);
+    }
+    .badge-primary { border-color: var(--primary); color: var(--primary); }
+    .badge-success { border-color: var(--success); color: var(--success); }
+    .badge-warning { border-color: var(--warning); color: var(--warning); }
+    .badge-error { border-color: var(--error); color: var(--error); }
+
+    /* Tables */
+    .table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+    table.data-table { width: 100%; border-collapse: collapse; min-width: 560px; font-size: 13px; }
+    table.data-table th {
+      text-align: left; font-size: 12px; color: var(--muted-foreground);
+      padding: 8px 6px; border-bottom: 1px solid var(--border);
+    }
+    table.data-table td {
+      padding: 8px 6px; border-bottom: 1px solid var(--border); vertical-align: middle;
+    }
+
+    pre.code-box {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 12px; padding: 12px; border-radius: 8px;
+      background: var(--background); border: 1px solid var(--border);
+      overflow-x: auto; white-space: pre-wrap; margin: 0;
+    }
+
+    .source-option {
+      display: flex; align-items: flex-start; gap: 8px; cursor: pointer;
+      padding: 12px; border-radius: 10px; border: 1px solid var(--border); background: var(--background);
+    }
+    .source-option.selected {
+      border-color: var(--primary); background: var(--secondary);
+    }
+
+    .footer {
+      border-top: 1px solid var(--border); padding: 12px 16px;
+      text-align: center; font-size: 12px; color: var(--muted-foreground);
+    }
+
+    /* Native Modal Dialog */
+    dialog:modal {
+      overscroll-behavior: contain;
+      background: var(--card); color: var(--foreground);
+      border: 1px solid var(--border); border-radius: 12px;
+      padding: 0; max-width: min(680px, calc(100vw - 24px));
+      max-height: calc(100dvh - 24px); width: 100%;
+    }
+    dialog::backdrop {
+      overflow: hidden; overscroll-behavior: contain;
+      background: rgba(15, 23, 42, 0.45);
+    }
+    .dlg-body { padding: 18px; overflow-y: auto; max-height: calc(100dvh - 28px); }
+    .dlg-head {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      border-bottom: 1px solid var(--border); padding-bottom: 10px; margin-bottom: 12px;
+    }
+
+    .hidden { display: none !important; }
+    .warn-box {
+      padding: 10px 12px; border-radius: 8px; border: 1px solid var(--warning);
+      color: var(--warning); font-size: 12px; margin-bottom: 10px;
+    }
+
+    /* Toast */
+    #toast {
+      position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%) translateY(10px);
+      z-index: 60; background: var(--foreground); color: var(--background);
+      padding: 8px 14px; border-radius: 8px; font-size: 13px; font-weight: 600;
+      opacity: 0; pointer-events: none; transition: opacity 180ms ease, transform 180ms ease;
+      max-width: calc(100vw - 32px); text-align: center;
+    }
+    #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    /* Print Area (A4) */
+    #print-area { display: none; }
+    @media print {
+      @page { size: A4 portrait; margin: 14mm; }
+      body { background: #ffffff !important; color: #111111 !important; }
+      #app-shell, #toast, dialog { display: none !important; }
+      #print-area {
+        display: block !important; background: #ffffff !important; color: #111111 !important;
+        font-size: 11pt; line-height: 1.45;
+      }
+      .print-page { page-break-after: always; break-after: page; }
+      .print-page:last-child { page-break-after: auto; break-after: auto; }
+      .print-avoid-break { page-break-inside: avoid; break-inside: avoid; }
+      .print-box {
+        border: 1px solid #444; border-radius: 6px; padding: 10px 12px; margin-bottom: 12px;
+      }
+      .print-lines {
+        background-image: repeating-linear-gradient(
+          to bottom, transparent 0px, transparent 26px, #999 26px, #999 27px
+        );
+      }
+      .print-table { width: 100%; border-collapse: collapse; margin: 8px 0; }
+      .print-table th, .print-table td {
+        border: 1px solid #666; padding: 6px 8px; text-align: left; font-size: 10pt;
+      }
+      .print-table th { background: #f2f2f2; }
+    }
+  </style>
+</head>
+<body>
+  <div id="app-shell" class="app-shell">
+    <header class="header">
+      <div class="header-top">
+        <div class="brand">
+          <div class="brand-mark" aria-hidden="true">EÖ</div>
+          <div>
+            <h1 class="brand-title">Evde Ödev Takibi</h1>
+            <div class="brand-sub">Veli &amp; Yapay Zekâ Kılavuzu · Sürüm 1.3</div>
+          </div>
+        </div>
+        <div class="header-controls">
+          <div class="ctrl-group">
+            <label for="child-select" class="sr-only">Çocuk profili</label>
+            <select id="child-select" class="compact"></select>
+            <button type="button" id="btn-new-child" class="btn btn-ghost btn-sm">+ Profil</button>
+          </div>
+          <div class="ctrl-group">
+            <label for="week-select" class="sr-only">Hafta</label>
+            <select id="week-select" class="compact"></select>
+            <button type="button" id="btn-new-week" class="btn btn-ghost btn-sm">+ Hafta</button>
+          </div>
+          <button type="button" id="btn-open-export" class="btn btn-primary btn-sm">Kayıt &amp; AI</button>
+        </div>
+      </div>
+
+      <nav aria-label="Haftalık çalışma aşamaları" class="stage-nav-wrap">
+        <div id="stage-nav" class="stage-nav">
+          <button type="button" class="nav-item" data-view="profile" aria-current="page">0 · Profil</button>
+          <button type="button" class="nav-item" data-view="booklet">Plan &amp; Kitapçık</button>
+          <button type="button" class="nav-item" data-view="eval1">1 · İlk Değerlendirme</button>
+          <button type="button" class="nav-item" data-view="makeup">2 · Telafi</button>
+          <button type="button" class="nav-item" data-view="eval2">3 · Çözümler</button>
+          <button type="button" class="nav-item" data-view="report">4 · Aile Raporu</button>
+          <button type="button" class="nav-item" data-view="next">5 · Yeni Hafta</button>
+        </div>
+      </nav>
+    </header>
+
+    <div class="status-strip">
+      <div class="status-inner">
+        <div class="row-wrap">
+          <span class="badge badge-primary" id="status-stage-badge">0 · Profil</span>
+          <span>Tüm veriler yalnızca bu cihazda saklanır. Gerçek ad veya okul girmeyin.</span>
+        </div>
+        <div class="row-wrap">
+          <button type="button" id="btn-backup-json" class="link-btn">JSON Yedekle</button>
+          <span>·</span>
+          <label class="link-btn" style="cursor:pointer;">
+            JSON Yükle
+            <input type="file" id="input-import-json" accept="application/json,.json" class="sr-only" />
+          </label>
+          <span>·</span>
+          <button type="button" id="btn-reset-demo" class="link-btn">Örneği Sıfırla</button>
+        </div>
+      </div>
+    </div>
+
+    <main id="main-content" class="main-content"></main>
+
+    <footer class="footer">
+      Evde Ödev Takibi · Sürüm 1.3 · Çevrimdışı ve yerel depolamalı · Her aşamayı veli başlatır.
+    </footer>
+  </div>
+
+  <div id="print-area" aria-hidden="true"></div>
+  <div id="toast" role="status" aria-live="polite"></div>
+
+  <!-- Modal: New Child -->
+  <dialog id="dlg-new-child" closedby="any" aria-labelledby="dlg-new-child-title">
+    <div class="dlg-body stack-md">
+      <div class="dlg-head">
+        <h1 id="dlg-new-child-title" class="card-title">Yeni Çocuk Profili Ekle</h1>
+        <form method="dialog"><button value="cancel" class="btn btn-ghost btn-sm" aria-label="Kapat">✕</button></form>
+      </div>
+      <p class="text-xs muted">Gizlilik gereği gerçek ad, okul veya öğrenci numarası yazmayın. “Çocuk 2” gibi bir etiket kullanın.</p>
+      <form id="form-new-child" class="stack-sm">
+        <div>
+          <label for="new-child-label" class="field-label">Profil Etiketi</label>
+          <input id="new-child-label" type="text" required placeholder="Örn: Çocuk 2 (3. Sınıf)" autofocus />
+        </div>
+        <div class="grid grid-2">
+          <div>
+            <label for="new-child-grade" class="field-label">Sınıf</label>
+            <input id="new-child-grade" type="text" required placeholder="Örn: 3. Sınıf" />
+          </div>
+          <div>
+            <label for="new-child-lang" class="field-label">Öğretim Dili</label>
+            <input id="new-child-lang" type="text" value="Türkçe" />
+          </div>
+        </div>
+        <div>
+          <label for="new-child-curriculum" class="field-label">Müfredat</label>
+          <input id="new-child-curriculum" type="text" value="MEB" />
+        </div>
+        <div class="row-wrap" style="justify-content:flex-end;padding-top:8px;">
+          <button type="button" class="btn btn-secondary" data-close-dialog="dlg-new-child">Vazgeç</button>
+          <button type="submit" class="btn btn-primary">Oluştur</button>
+        </div>
+      </form>
+    </div>
+  </dialog>
+
+  <!-- Modal: Add/Edit Question -->
+  <dialog id="dlg-item" closedby="any" aria-labelledby="dlg-item-title">
+    <div class="dlg-body stack-md">
+      <div class="dlg-head">
+        <h1 id="dlg-item-title" class="card-title">Soru / Etkinlik Ekle</h1>
+        <form method="dialog"><button value="cancel" class="btn btn-ghost btn-sm" aria-label="Kapat">✕</button></form>
+      </div>
+      <div id="dlg-item-source-warn" class="warn-box hidden">
+        Bu profilde kaynak tercihi “Yalnız kendi kaynaklarım” olarak kayıtlı. Kendiliğinden AI sorusuna geçmeyin.
+      </div>
+      <form id="form-item" class="stack-sm">
+        <input type="hidden" id="item-id" />
+        <div class="grid grid-4">
+          <div>
+            <label for="item-code" class="field-label">Sabit Kod</label>
+            <input id="item-code" type="text" required placeholder="H01-M01" class="font-mono" />
+          </div>
+          <div>
+            <label for="item-day" class="field-label">Gün</label>
+            <select id="item-day">
+              <option>Pazartesi</option><option>Salı</option><option>Çarşamba</option><option>Perşembe</option><option>Cuma</option>
+            </select>
+          </div>
+          <div>
+            <label for="item-subject" class="field-label">Ders</label>
+            <input id="item-subject" type="text" required placeholder="Matematik" />
+          </div>
+          <div>
+            <label for="item-difficulty" class="field-label">Zorluk</label>
+            <select id="item-difficulty"><option>Kolay</option><option>Orta</option><option>Zor</option></select>
+          </div>
+        </div>
+
+        <div class="grid grid-2">
+          <div>
+            <label for="item-skill" class="field-label">Beceri / Kazanım</label>
+            <input id="item-skill" type="text" required placeholder="Örn: İki basamaklı elde toplama" />
+          </div>
+          <div>
+            <label for="item-minutes" class="field-label">Tahmini Süre (dk)</label>
+            <input id="item-minutes" type="number" min="1" max="60" value="5" />
+          </div>
+        </div>
+
+        <div class="grid grid-2">
+          <div>
+            <label for="item-source-type" class="field-label">Kaynak Türü</label>
+            <select id="item-source-type">
+              <option value="ai">AI üretimi (özgün soru)</option>
+              <option value="book">Kitap / Kendi kaynağım</option>
+            </select>
+          </div>
+          <div>
+            <label for="item-book-ref" class="field-label">Kitap Adı, Baskı, Sayfa, Soru No</label>
+            <input id="item-book-ref" type="text" placeholder="Örn: MEB Mat 2, s.42, Soru 3" />
+          </div>
+        </div>
+
+        <div>
+          <label for="item-prompt" class="field-label">Öğrenciye Görünen Soru veya Kitap Yönlendirmesi</label>
+          <textarea id="item-prompt" rows="3" required placeholder="Cevap ipucu eklemeyin."></textarea>
+        </div>
+
+        <div class="grid grid-2">
+          <div>
+            <label for="item-space" class="field-label">Yazma Alanı</label>
+            <select id="item-space">
+              <option value="short">Kısa (3 satır)</option>
+              <option value="medium" selected>Orta (5 satır)</option>
+              <option value="tall">Geniş (8 satır)</option>
+            </select>
+          </div>
+          <div>
+            <label for="item-category" class="field-label">Kategori</label>
+            <select id="item-category">
+              <option value="new">Yeni konu</option>
+              <option value="gap">Eksik / pekiştirme</option>
+              <option value="retention">Kalıcılık kontrolü</option>
+              <option value="diagnostic">10 dk tanıma</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="callout-card stack-sm">
+          <div class="text-xs font-bold">Veli Kaynak Listesi &amp; Bağımsız Kontrol (Öğrenci çıktısında GÖRÜNMEZ)</div>
+          <div>
+            <label for="item-answer" class="field-label">Doğrulanmış Cevap / Kabul Ölçütü</label>
+            <input id="item-answer" type="text" />
+          </div>
+          <label class="row-wrap text-xs" style="cursor:pointer;">
+            <input id="item-verified" type="checkbox" />
+            <span>İkinci bağımsız çözümle sayı, birim ve seçenekler doğrulandı.</span>
+          </label>
+        </div>
+
+        <div class="row-wrap" style="justify-content:flex-end;padding-top:8px;">
+          <button type="button" class="btn btn-secondary" data-close-dialog="dlg-item">Vazgeç</button>
+          <button type="submit" class="btn btn-primary">Kaydet</button>
+        </div>
+      </form>
+    </div>
+  </dialog>
+
+  <!-- Modal: Continue Record & AI Prompts -->
+  <dialog id="dlg-export" closedby="any" aria-labelledby="dlg-export-title">
+    <div class="dlg-body stack-md">
+      <div class="dlg-head">
+        <h1 id="dlg-export-title" class="card-title">Kaldığınız Yerden Devam Edin · Kayıt &amp; AI Mesajları</h1>
+        <form method="dialog"><button value="cancel" class="btn btn-ghost btn-sm" aria-label="Kapat">✕</button></form>
+      </div>
+      <p class="text-xs muted">
+        Yeni bir sohbet veya başka bir yapay zekâ modelinde devam etmek için bu kısa kaydı kılavuzla birlikte paylaşın.
+      </p>
+      <div class="stack-sm">
+        <div class="row-between">
+          <span class="text-xs font-bold">Kılavuz Uyumlu Durum Kaydı</span>
+          <div class="row-wrap">
+            <button type="button" id="btn-copy-record-modal" class="btn btn-primary btn-sm">Kopyala</button>
+            <button type="button" id="btn-share-record-modal" class="btn btn-secondary btn-sm">Paylaş</button>
+            <button type="button" id="btn-download-record-modal" class="btn btn-ghost btn-sm">.txt Kaydet</button>
+          </div>
+        </div>
+        <pre id="export-record-preview" class="code-box" style="max-height:220px;"></pre>
+      </div>
+      <div class="stack-sm" style="border-top:1px solid var(--border);padding-top:12px;">
+        <div class="text-xs font-bold">Aşamalara Göre Hazır Veli Mesajları (Dokunup Kopyalayın)</div>
+        <div id="prompt-buttons-list" class="grid grid-2"></div>
+      </div>
+    </div>
+  </dialog>
+
+  <script>
+    (() => {
+      'use strict';
+
+      if (!('closedBy' in HTMLDialogElement.prototype)) {
+        const isOutside = (e, d) => {
+          const r = d.getBoundingClientRect();
+          return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
+        };
+        for (const d of document.querySelectorAll('dialog[closedby="any"]')) {
+          let downOut = false;
+          d.addEventListener('pointerdown', e => { downOut = isOutside(e, d); });
+          d.addEventListener('pointerup', e => { if (downOut && isOutside(e, d)) d.close(); });
+        }
+      }
+
+      const STORAGE_KEY = 'evde_odev_takibi_v1_3';
+      const hasBridge = () => typeof window.AndroidBridge !== 'undefined' && window.AndroidBridge !== null;
+
+      const STAGE_LABELS = {
+        profile: '0 · Profil & Tanıma',
+        booklet: 'Plan & Kitapçık',
+        eval1: '1 · İlk Değerlendirme',
+        makeup: '2 · Hafta Sonu Telafisi',
+        eval2: '3 · Telafi & Çözümler',
+        report: '4 · Pazar Aile Raporu',
+        next: '5 · Yeni Hafta & Kayıt'
+      };
+
+      const READY_PROMPTS = [
+        {
+          title: 'Başlangıç (Aşama 0)',
+          text: 'Bu kılavuzu uygula. Önce çocuğumun nasıl öğrendiğini anlamak için benimle görüş. Her seferinde en fazla üç soru sor. Yanıtlarımdan bir öğrenme profili çıkar. İlk haftayı birlikte planlayalım. Onayımdan sonra yazdırıp çocuğuma verebileceğim ödevleri hazırla.'
+        },
+        { title: 'Plan Onayı', text: 'Onaylıyorum, öğrenci kitapçığını hazırla.' },
+        { title: '1 · İlk Çalışmayı Değerlendir', text: 'Bunlar hafta içi cevapları. Kontrol et ve cevapsız telafi hazırla.' },
+        { title: '3 · Telafi Döndüğünde', text: 'Bunlar cevaplı telafi sayfaları. İlk çalışmayla karşılaştır. Sadece kalan yanlış ve boşları açıkla.' },
+        { title: '4 · Pazar Aile Raporu', text: 'Telafi tamamlandı. Aile raporunu ve gelecek haftanın önerisini hazırla.' }
+      ];
+
+      const uid = () => 'id_' + Math.random().toString(36).slice(2, 9);
+      const todayISO = () => new Date().toISOString().slice(0, 10);
+      const esc = s => String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+
+      function createSampleState() {
+        const cid = 'child_demo_1', wid = 'week_demo_1';
+        return {
+          activeChildId: cid,
+          activeView: 'profile',
+          children: [{
+            id: cid,
+            label: 'Örnek Profil (2. Sınıf)',
+            activeWeekId: wid,
+            profile: {
+              date: todayISO(),
+              grade: '2. Sınıf',
+              language: 'Türkçe',
+              curriculum: 'MEB',
+              coveredTopics: 'Matematik: İki basamaklı toplama ve çıkarma, ritmik sayma. Türkçe: Kısa metinde 5N1K, noktalama işaretleri.',
+              uncoveredTopics: 'Çarpma işlemi, saatlerde çeyrek kavramı',
+              readingWriting: 'Kısa yönergeleri tek başına okuyor; iki adımlı problemlerde ilk adımı sesli okuyunca rahatlıyor. Yazma alanı dar olunca çabuk yoruluyor.',
+              helpfulSupports: 'Geniş yazma alanı, 10–15 dk sonra kısa mola, günlük yaşamdan somut örnekler',
+              interests: 'Uzay, trenler, hayvanlar',
+              dailyLimitMin: 20,
+              breakRule: '10–12 dakikada bir 3 dk mola',
+              schoolLoad: 'Hafta içi günde 1–2 sayfa okul ödevi',
+              printPrefs: 'Siyah-beyaz A4, hafta içi günde en fazla 2 sayfa',
+              sourcePref: 'ai',
+              subjectSourceNotes: 'Tüm derslerde varsayılan: AI ile özgün sorular. İstenirse MEB çalışma kitabı eklenebilir.',
+              priorities: '1) İki adımlı sorularda yönergeyi sonuna kadar okumak. 2) Elde toplama adımını unutmamak.',
+              observationGoal: 'İki hafta içinde elde toplama sorularının en az 4/5’ini yardımsız doğru yapmak.',
+              diagnosticNeeded: false,
+              skills: [
+                { id: uid(), name: 'Matematik · İki basamaklı eldesiz toplama', level: 'Tek başına', basis: 'Veli gözlemi ve defter çalışması' },
+                { id: uid(), name: 'Matematik · İki basamaklı elde toplama', level: 'Destekle', basis: 'Veliye göre eldeyi sesli hatırlatınca çözüyor' },
+                { id: uid(), name: 'Türkçe · Kısa metinde ana bilgi bulma', level: 'Tek başına', basis: 'Kâğıtta görülen sonuç' },
+                { id: uid(), name: 'Matematik · İki adımlı problem', level: 'Henüz gözlenmedi', basis: 'Bağımsız okuma ve çözüm henüz ölçülmedi' }
+              ]
+            },
+            weeks: [{
+              id: wid,
+              number: 1,
+              title: 'Hafta 1',
+              planApproved: true,
+              seenPages: 'Hafta 1: 2 sayfa eksiksiz görüldü',
+              missingPages: 'Yok',
+              duplicatesNote: 'Yok',
+              makeupNotNeeded: false,
+              schoolProgress: 'Okulda elde toplama pekiştiriliyor, haftaya onluk bozarak çıkarmaya geçilecek.',
+              familyObservation: 'Uzay temalı sorularda daha istekli başladı.',
+              nextUnassistedCheck: '2 gün sonra yeni bir elde toplama sorusuyla yardımsız kontrol',
+              nextSplit: { gap: 40, newTopic: 35, retention: 25 },
+              report: {
+                strength: 'Kısa metin sorularında yönergeyi tek başına okuyup doğru bilgiyi metinden bulabiliyor.',
+                priorities: [
+                  'İki basamaklı elde toplama işleminde onluk aktarımını işaretlemek',
+                  'İki koşullu yönergelerde iki koşulu birlikte kontrol etmek'
+                ],
+                examples: [{
+                  id: uid(),
+                  asked: 'H01-M02: 38 + 27 işleminin sonucu kaçtır?',
+                  childAnswer: 'İlk çalışmada 55 yazdı (eldeyi unuttu); telafide 65 buldu.',
+                  correct: '65',
+                  repeat: 'İki gün sonra farklı sayılarla (ör. 46 + 19) yardımsız tekrar.'
+                }],
+                homeActivities: [
+                  {
+                    id: uid(),
+                    place: 'Mutfak masası (3–4 dk)',
+                    adultScript: '“Elimizde 28 fındık var, tabağa 15 tane daha ekledik. Önce birlikleri toplayıp 10’u geçince 1 onluğu nereye yazacağımızı yüksek sesle söyle.”',
+                    expected: '8 + 5 = 13 der, 3’ü birliklere yazar, 1 onluğu onlar basamağına ekleyip 43 bulur.',
+                    checkInTwoDays: 'İki gün sonra 37 + 16 işlemini hatırlatma vermeden kâğıtta çözsün.'
+                  },
+                  {
+                    id: uid(),
+                    place: 'Oturma odası (3 dk)',
+                    adultScript: '“Kitaplıktan hem mavi hem de ince olan kitabı bulup getirir misin? Bulmadan önce iki özelliği tekrar et.”',
+                    expected: '“Mavi ve ince” deyip iki koşula da uyan kitabı seçer.',
+                    checkInTwoDays: 'İki gün sonra çorap veya oyuncaklarla iki özellikli yeni bir görev verin.'
+                  }
+                ]
+              },
+              items: [
+                {
+                  id: uid(), code: 'H01-M01', day: 'Pazartesi', subject: 'Matematik', skill: 'Eldesiz toplama',
+                  difficulty: 'Kolay', minutes: 4, sourceType: 'ai', bookRef: '',
+                  prompt: 'Bir trenin ilk vagonunda 23, ikinci vagonunda 14 yolcu vardır. İki vagonda toplam kaç yolcu vardır?',
+                  space: 'short', category: 'retention', answer: '37 yolcu', verified: true,
+                  eval1: { response: '37', status: 'Doğru', needsConfirm: false, note: 'Tek başına hızlı çözdü.' },
+                  makeup: { include: false, day: 'Cumartesi', slot: '' },
+                  eval2: { response: '', help: 'Bilinmiyor', secondAttempt: '', finalStatus: 'Doğru kaldı', whatRight: '', fixStep: '', correctAnswer: '37 yolcu', tip: '' }
+                },
+                {
+                  id: uid(), code: 'H01-M02', day: 'Pazartesi', subject: 'Matematik', skill: 'Elde toplama',
+                  difficulty: 'Orta', minutes: 6, sourceType: 'ai', bookRef: '',
+                  prompt: 'Uzay istasyonunda sabah 38, öğleden sonra 27 yıldız fotoğrafı çekildi. Toplam kaç fotoğraf çekildi? İşlemini alt alta yazarak göster.',
+                  space: 'medium', category: 'gap', answer: '65 fotoğraf', verified: true,
+                  eval1: { response: '55', status: 'Yanlış', needsConfirm: false, note: 'Birlikleri 15 buldu, elde 1 onluğu eklemedi.' },
+                  makeup: { include: true, day: 'Cumartesi', slot: 'Cumartesi S.1' },
+                  eval2: { response: '65', help: 'Yardımsız', secondAttempt: '', finalStatus: 'Düzeldi', whatRight: '', fixStep: '', correctAnswer: '65', tip: '' }
+                },
+                {
+                  id: uid(), code: 'H01-M03', day: 'Salı', subject: 'Matematik', skill: 'Elde toplama (iki basamaklı)',
+                  difficulty: 'Orta', minutes: 6, sourceType: 'ai', bookRef: '',
+                  prompt: 'Bir kutuda 49 kırmızı, 26 mavi lego parçası var. Kutuda toplam kaç lego parçası vardır?',
+                  space: 'medium', category: 'gap', answer: '75 lego parçası', verified: true,
+                  eval1: { response: '', status: 'Boş', needsConfirm: false, note: 'Soru tam görünüyor, işlem yazılmamış.' },
+                  makeup: { include: true, day: 'Cumartesi', slot: 'Cumartesi S.1' },
+                  eval2: {
+                    response: '65', help: 'İpucu verildi', secondAttempt: '75', finalStatus: 'Yeniden zorlandı',
+                    whatRight: '9 + 6 = 15 işlemini doğru yaptı ve 5’i birliklere yazdı.',
+                    fixStep: '15’teki 1 onluğu 4 + 2 = 6 toplamına eklemeyi unuttu.',
+                    correctAnswer: '75 (9 + 6 = 15, elde 1; 4 + 2 + 1 = 7)',
+                    tip: 'Birlik toplamı 10 veya daha büyükse onlar basamağının üstüne küçük bir +1 yaz.'
+                  }
+                },
+                {
+                  id: uid(), code: 'H01-T01', day: 'Salı', subject: 'Türkçe', skill: 'Kısa metinde 5N1K',
+                  difficulty: 'Kolay', minutes: 5, sourceType: 'ai', bookRef: '',
+                  prompt: '“Minik kirpi sabah bahçede üç kırmızı elma buldu. İkisini sepetine koydu.” — Kirpi elmaları ne zaman buldu?',
+                  space: 'short', category: 'new', answer: 'Sabah', verified: true,
+                  eval1: { response: 'Sabah', status: 'Doğru', needsConfirm: false, note: 'Metne bakıp tek başına yazdı.' },
+                  makeup: { include: false, day: 'Pazar', slot: '' },
+                  eval2: { response: '', help: 'Bilinmiyor', secondAttempt: '', finalStatus: 'Doğru kaldı', whatRight: '', fixStep: '', correctAnswer: 'Sabah', tip: '' }
+                },
+                {
+                  id: uid(), code: 'H01-T02', day: 'Çarşamba', subject: 'Türkçe', skill: 'İki koşullu yönerge takibi',
+                  difficulty: 'Orta', minutes: 5, sourceType: 'ai', bookRef: '',
+                  prompt: 'Aşağıdaki sözcüklerden hem 5 harfli hem de hayvan adı olanı yaz: KEDİ — ASLAN — MASA — KİTAP — ÇİÇEK',
+                  space: 'short', category: 'new', answer: 'ASLAN (5 harfli ve hayvan adı)', verified: true,
+                  eval1: { response: 'KEDİ', status: 'Yanlış', needsConfirm: false, note: 'Hayvan adını seçti ama harf sayısını saymadı.' },
+                  makeup: { include: true, day: 'Pazar', slot: 'Pazar S.1' },
+                  eval2: {
+                    response: 'KEDİ', help: 'Yardımsız', secondAttempt: '', finalStatus: 'Yanlış kaldı',
+                    whatRight: 'Hayvan adı olan bir sözcük seçti.',
+                    fixStep: 'İkinci koşul olan 5 harfli olma şartını kontrol etmedi (K-E-D-İ 4 harflidir).',
+                    correctAnswer: 'ASLAN (A-S-L-A-N = 5 harfli hayvan adı)',
+                    tip: 'Sorudaki her koşulun altını çiz, cevabını iki koşula göre de tek tek say.'
+                  }
+                }
+              ]
+            }]
+          }]
+        };
+      }
+
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) {
+            const p = JSON.parse(raw);
+            if (p && Array.isArray(p.children) && p.children.length) return p;
+          }
+        } catch {}
+        return createSampleState();
+      }
+
+      let state = loadState();
+      const saveState = () => { try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch {} };
+      const getChild = () => state.children.find(c => c.id === state.activeChildId) || state.children[0];
+      const getWeek = () => { const c = getChild(); return c.weeks.find(w => w.id === c.activeWeekId) || c.weeks[0]; };
+
+      function showToast(msg) {
+        const el = document.getElementById('toast');
+        el.textContent = msg;
+        el.classList.add('show');
+        clearTimeout(showToast._t);
+        showToast._t = setTimeout(() => el.classList.remove('show'), 2300);
+      }
+
+      async function copyText(text, msg = 'Panoya kopyalandı') {
+        if (hasBridge()) {
+          window.AndroidBridge.copyText(text);
+          showToast(msg);
+          return;
+        }
+        try {
+          await navigator.clipboard.writeText(text);
+          showToast(msg);
+        } catch {
+          const ta = document.createElement('textarea');
+          ta.value = text;
+          document.body.appendChild(ta);
+          ta.select();
+          document.execCommand('copy');
+          ta.remove();
+          showToast(msg);
+        }
+      }
+
+      function saveTextFile(filename, content, mimeType = 'text/plain') {
+        if (hasBridge()) {
+          window.AndroidBridge.saveFile(filename, content, mimeType);
+          return;
+        }
+        const blob = new Blob([content], { type: mimeType + ';charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url; a.download = filename; a.click();
+        URL.revokeObjectURL(url);
+        showToast('Dosya indirildi');
+      }
+
+      function triggerPrint(html, jobName) {
+        document.getElementById('print-area').innerHTML = html;
+        if (hasBridge()) {
+          window.AndroidBridge.printPage(jobName || 'Evde Odev Takibi');
+        } else {
+          window.print();
+        }
+      }
+
+      function sourcePrefLabel(v) {
+        if (v === 'hybrid') return 'Karma (Kitap + AI)';
+        if (v === 'own') return 'Yalnız kendi kaynaklarım';
+        return 'AI ile özgün sorular (varsayılan)';
+      }
+
+      function computeSubjectStats(items, useFinal = false) {
+        const map = new Map();
+        for (const it of items) {
+          const subj = it.subject || 'Diğer';
+          if (!map.has(subj)) {
+            map.set(subj, { subject: subj, total: 0, correct: 0, wrong: 0, blank: 0, unclear: 0, missing: 0, ungradable: 0 });
+          }
+          const s = map.get(subj);
+          s.total++;
+          if (!useFinal) {
+            const st = it.eval1?.status || 'Boş';
+            if (st === 'Doğru') s.correct++;
+            else if (st === 'Yanlış') s.wrong++;
+            else if (st === 'Boş') s.blank++;
+            else if (st === 'Belirsiz') s.unclear++;
+            else if (st === 'Eksik tarama') s.missing++;
+            else s.ungradable++;
+          } else {
+            const fst = it.eval2?.finalStatus || (it.eval1?.status === 'Doğru' ? 'Doğru kaldı' : 'Boş');
+            if (fst === 'Düzeldi' || fst === 'Doğru kaldı') s.correct++;
+            else if (fst === 'Yanlış kaldı' || fst === 'Yeniden zorlandı') s.wrong++;
+            else if (fst === 'Boş') s.blank++;
+            else if (fst === 'Teyit bekliyor') s.unclear++;
+          }
+        }
+        return Array.from(map.values()).map(s => {
+          const d = s.correct + s.wrong;
+          return { ...s, denom: d, ratioText: d === 0 ? 'ölçülemedi' : `${s.correct}/${d} (%${Math.round((s.correct / d) * 100)})`, pct: d === 0 ? null : Math.round((s.correct / d) * 100) };
+        });
+      }
+
+      const getMakeupItems = w => w.items.filter(i => i.makeup?.include);
+      const getSolutionItems = w => w.items.filter(i => i.makeup?.include && ['Yanlış kaldı', 'Yeniden zorlandı', 'Boş'].includes(i.eval2?.finalStatus));
+
+      function generateContinueRecord() {
+        const c = getChild(), p = c.profile, w = getWeek();
+        const subjects = [...new Set(w.items.map(i => i.subject))].join(', ') || '-';
+        const pending = w.items
+          .filter(i => i.eval1?.needsConfirm || i.eval1?.status === 'Belirsiz' || i.eval2?.finalStatus === 'Teyit bekliyor')
+          .map(i => `${i.code} (${i.eval1?.note || 'teyit gerekli'})`).join('; ') || 'Yok';
+
+        const skillLines = p.skills.length
+          ? p.skills.map(sk => `${sk.name} | ${sk.level === 'Tek başına' ? 'Evet' : '-'} | ${sk.level === 'Destekle' ? 'Evet' : '-'} | ${sk.level === 'Henüz gözlenmedi' ? 'Evet' : '-'} | ${sk.basis || '-'}`).join('\n')
+          : 'Henüz eklenmedi | - | - | - | -';
+
+        const itemLines = w.items.length
+          ? w.items.map(it => {
+              const src = it.sourceType === 'book' ? (it.bookRef || 'Kitap') : 'AI üretimi';
+              const mkP = it.makeup?.include ? (it.makeup.slot || it.makeup.day) : '-';
+              const mkR = it.makeup?.include ? (it.eval2?.response || '-') : '-';
+              const h2 = it.makeup?.include ? `${it.eval2?.help || 'Bilinmiyor'}${it.eval2?.secondAttempt ? ' / 2. deneme: ' + it.eval2.secondAttempt : ''}` : '-';
+              const fs = it.eval2?.finalStatus || (it.eval1?.status === 'Doğru' ? 'Doğru kaldı' : '-');
+              return `${it.code} | ${src} | ${it.skill} | ${it.eval1?.response || '(boş)'} | ${it.eval1?.status || '-'} | ${mkP} | ${mkR} | ${h2} | ${fs}`;
+            }).join('\n')
+          : 'Henüz soru eklenmedi';
+
+        return [
+          `Profil tarihi / sınıf / öğretim dili / müfredat = ${p.date || '-'} / ${p.grade || '-'} / ${p.language || '-'} / ${p.curriculum || '-'}`,
+          `İşlenen ve henüz görülmeyen konular = İşlenen: ${p.coveredTopics || '-'} | Henüz görülmeyen: ${p.uncoveredTopics || '-'}`,
+          `Ders ve beceri | Tek başına | Destekle | Henüz gözlenmedi | Dayanak`,
+          skillLines,
+          `Okuma ve yazma / işe yarayan destek / ilgi alanları = ${p.readingWriting || '-'} / ${p.helpfulSupports || '-'} / ${p.interests || '-'}`,
+          `Günlük süre / mola / okul yükü / baskı tercihleri = ${p.dailyLimitMin || 0} dk / ${p.breakRule || '-'} / ${p.schoolLoad || '-'} / ${p.printPrefs || '-'}`,
+          `Genel kaynak tercihi = ${sourcePrefLabel(p.sourcePref)}`,
+          `Derse özel tercihler / kullanılan kitaplar / kitapçık ve kaynak listesi = ${p.subjectSourceNotes || '-'}`,
+          `Ailenin öncelikleri / değişimin nasıl gözleneceği = ${p.priorities || '-'} / ${p.observationGoal || '-'}`,
+          `Hafta / ders / sınıf düzeyi = ${w.title} / ${subjects} / ${p.grade || '-'}`,
+          `Aşama ve beklenen sonraki adım = ${STAGE_LABELS[state.activeView] || state.activeView}`,
+          `Görülen sayfalar / eksikler / tekrarlar = ${w.seenPages || '-'} / Eksik: ${w.missingPages || 'Yok'} / Tekrar: ${w.duplicatesNote || 'Yok'}`,
+          `Kod | Kaynak ve soru no | Beceri | İlk yanıt | İlk durum | Telafi yeri | Telafi yanıtı | Yardım ve ikinci deneme | Son durum`,
+          itemLines,
+          `Teyit bekleyenler = ${pending}`,
+          `Sonraki yardımsız kontrol = ${w.nextUnassistedCheck || '-'}`,
+          `Okulun ilerleyişi ve aile gözlemi = ${w.schoolProgress || '-'} | ${w.familyObservation || '-'}`
+        ].join('\n');
+      }
+
+      function renderChrome() {
+        document.getElementById('child-select').innerHTML = state.children
+          .map(c => `<option value="${esc(c.id)}" ${c.id === state.activeChildId ? 'selected' : ''}>${esc(c.label)}</option>`).join('');
+        const c = getChild();
+        document.getElementById('week-select').innerHTML = c.weeks
+          .map(w => `<option value="${esc(w.id)}" ${w.id === c.activeWeekId ? 'selected' : ''}>${esc(w.title)}</option>`).join('');
+        document.querySelectorAll('#stage-nav .nav-item').forEach(btn => {
+          const active = btn.dataset.view === state.activeView;
+          if (active) { btn.setAttribute('aria-current', 'page'); btn.scrollIntoView({ block: 'nearest', inline: 'nearest' }); }
+          else btn.removeAttribute('aria-current');
+        });
+        document.getElementById('status-stage-badge').textContent = STAGE_LABELS[state.activeView] || 'Aşama';
+      }
+
+      function renderProfileView() {
+        const p = getChild().profile;
+        const opts = [
+          { id: 'ai', t: 'AI ile özgün sorular (varsayılan)', d: 'Çocuğun düzeyine uygun yeni sorular hazırlanır.' },
+          { id: 'hybrid', t: 'Karma (Kitap + AI)', d: 'Kitabınızdaki etkinliklere ek olarak eksik becerilere AI soruları eklenir.' },
+          { id: 'own', t: 'Yalnız kendi kaynaklarım', d: 'Sadece seçtiğiniz kitap/materyaller kullanılır.' }
+        ];
+        return `
+          <section class="stack-lg">
+            <div class="section-head">
+              <div>
+                <h2 class="section-title">0 · Çocuğu Tanı ve Öğrenme Profili</h2>
+                <p class="section-desc">İlk görüşmeyi bir kez yapın; sonraki haftalarda yalnız değişen bilgileri güncelleyin.</p>
+              </div>
+              <button type="button" class="btn btn-primary" data-go-view="booklet">Plan &amp; Kitapçık →</button>
+            </div>
+
+            <div class="surface-card stack-md">
+              <div class="row-between">
+                <h3 class="card-title">Kaynak Tercihi</h3>
+                <a href="https://tymm.meb.gov.tr/" target="_blank" rel="noopener noreferrer" class="text-xs">MEB Öğretim Programları (TYMM) ↗</a>
+              </div>
+              <div class="grid grid-3">
+                ${opts.map(o => `
+                  <label class="source-option ${p.sourcePref === o.id ? 'selected' : ''}">
+                    <input type="radio" name="sourcePref" value="${o.id}" ${p.sourcePref === o.id ? 'checked' : ''} style="margin-top:3px;" />
+                    <div><div class="text-sm font-bold">${o.t}</div><div class="text-xs muted">${o.d}</div></div>
+                  </label>
+                `).join('')}
+              </div>
+              <div>
+                <label for="pf-subject-src" class="field-label">Derse özel tercihler ve kullanılan kitaplar</label>
+                <input id="pf-subject-src" data-pf="subjectSourceNotes" type="text" value="${esc(p.subjectSourceNotes)}" />
+              </div>
+            </div>
+
+            <div class="grid grid-2">
+              <div class="surface-card stack-sm">
+                <h3 class="card-title">1. Sınıf, Dil, Müfredat ve Konular</h3>
+                <div class="grid grid-2">
+                  <div><label for="pf-grade" class="field-label">Sınıf</label><input id="pf-grade" data-pf="grade" type="text" value="${esc(p.grade)}" /></div>
+                  <div><label for="pf-date" class="field-label">Profil Tarihi</label><input id="pf-date" data-pf="date" type="date" value="${esc(p.date)}" /></div>
+                  <div><label for="pf-lang" class="field-label">Öğretim Dili</label><input id="pf-lang" data-pf="language" type="text" value="${esc(p.language)}" /></div>
+                  <div><label for="pf-curr" class="field-label">Müfredat</label><input id="pf-curr" data-pf="curriculum" type="text" value="${esc(p.curriculum)}" /></div>
+                </div>
+                <div><label for="pf-covered" class="field-label">Okulda en son işlenen konular</label><textarea id="pf-covered" data-pf="coveredTopics" rows="2">${esc(p.coveredTopics)}</textarea></div>
+                <div><label for="pf-uncovered" class="field-label">Henüz öğretilmeyen konular</label><input id="pf-uncovered" data-pf="uncoveredTopics" type="text" value="${esc(p.uncoveredTopics)}" /></div>
+              </div>
+
+              <div class="surface-card stack-sm">
+                <h3 class="card-title">2. Çalışma Düzeni ve Destek</h3>
+                <div class="grid grid-2">
+                  <div><label for="pf-limit" class="field-label">Günlük Süre Sınırı (dk)</label><input id="pf-limit" data-pf="dailyLimitMin" type="number" min="5" max="120" value="${esc(p.dailyLimitMin)}" /></div>
+                  <div><label for="pf-break" class="field-label">Mola Düzeni</label><input id="pf-break" data-pf="breakRule" type="text" value="${esc(p.breakRule)}" /></div>
+                  <div><label for="pf-load" class="field-label">Okul Ödev Yükü</label><input id="pf-load" data-pf="schoolLoad" type="text" value="${esc(p.schoolLoad)}" /></div>
+                  <div><label for="pf-print" class="field-label">Baskı / Sayfa Tercihi</label><input id="pf-print" data-pf="printPrefs" type="text" value="${esc(p.printPrefs)}" /></div>
+                </div>
+                <div><label for="pf-rw" class="field-label">Okuma-yazma ve gözlemler</label><textarea id="pf-rw" data-pf="readingWriting" rows="2">${esc(p.readingWriting)}</textarea></div>
+                <div class="grid grid-2">
+                  <div><label for="pf-supp" class="field-label">İşe Yarayan Destekler</label><input id="pf-supp" data-pf="helpfulSupports" type="text" value="${esc(p.helpfulSupports)}" /></div>
+                  <div><label for="pf-int" class="field-label">İlgi Alanları</label><input id="pf-int" data-pf="interests" type="text" value="${esc(p.interests)}" /></div>
+                </div>
+              </div>
+            </div>
+
+            <div class="surface-card stack-sm">
+              <h3 class="card-title">3. Ailenin Öncelikleri</h3>
+              <div class="grid grid-2">
+                <div><label for="pf-prio" class="field-label">Değişmesi beklenen 1–2 davranış</label><textarea id="pf-prio" data-pf="priorities" rows="2">${esc(p.priorities)}</textarea></div>
+                <div><label for="pf-obs" class="field-label">Hangi somut örnekte gözlenecek?</label><textarea id="pf-obs" data-pf="observationGoal" rows="2">${esc(p.observationGoal)}</textarea></div>
+              </div>
+              <label class="row-wrap text-xs" style="cursor:pointer;padding-top:4px;">
+                <input type="checkbox" id="pf-diag" ${p.diagnosticNeeded ? 'checked' : ''} />
+                <span>Örnek çalışma yok — İlk haftanın başına 10 dakikalık puansız tanıma çalışması ekle.</span>
+              </label>
+            </div>
+
+            <div class="surface-card stack-sm">
+              <div class="row-between">
+                <div>
+                  <h3 class="card-title">Ders ve Beceri Başlangıç Matrisi</h3>
+                  <p class="text-xs muted">Veli gözlemi, kâğıt sonucu ve öneriyi ayrı dayanakla yazın.</p>
+                </div>
+                <button type="button" id="btn-add-skill" class="btn btn-secondary btn-sm">+ Beceri Ekle</button>
+              </div>
+              <div class="table-wrap">
+                <table class="data-table">
+                  <thead><tr><th>Ders ve Beceri</th><th style="width:155px;">Düzey</th><th>Dayanak</th><th style="width:44px;"></th></tr></thead>
+                  <tbody>
+                    ${p.skills.map(sk => `
+                      <tr>
+                        <td><input type="text" data-skill-id="${sk.id}" data-skill-field="name" value="${esc(sk.name)}" /></td>
+                        <td>
+                          <select data-skill-id="${sk.id}" data-skill-field="level">
+                            <option ${sk.level==='Tek başına'?'selected':''}>Tek başına</option>
+                            <option ${sk.level==='Destekle'?'selected':''}>Destekle</option>
+                            <option ${sk.level==='Henüz gözlenmedi'?'selected':''}>Henüz gözlenmedi</option>
+                          </select>
+                        </td>
+                        <td><input type="text" data-skill-id="${sk.id}" data-skill-field="basis" value="${esc(sk.basis)}" /></td>
+                        <td><button type="button" class="btn btn-ghost btn-sm" data-del-skill="${sk.id}" aria-label="Sil">✕</button></td>
+                      </tr>
+                    `).join('')}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </section>
+        `;
+      }
+
+      function renderBookletView() {
+        const p = getChild().profile, w = getWeek();
+        const days = ['Pazartesi', 'Salı', 'Çarşamba', 'Perşembe', 'Cuma'];
+        const dayTotals = days.map(day => {
+          const its = w.items.filter(i => i.day === day);
+          const mins = its.reduce((a, b) => a + (Number(b.minutes) || 0), 0);
+          return { day, count: its.length, mins, over: mins > (Number(p.dailyLimitMin) || 20) };
+        }).filter(d => d.count > 0);
+
+        return `
+          <section class="stack-lg">
+            <div class="section-head">
+              <div>
+                <h2 class="section-title">${esc(w.title)} · Plan ve Öğrenci Kitapçığı</h2>
+                <p class="section-desc">Önce planı ve günlük süre sınırını onaylayın; ardından A4 PDF olarak yazdırın.</p>
+              </div>
+              <div class="row-wrap">
+                <button type="button" id="btn-add-item" class="btn btn-primary">+ Soru Ekle</button>
+                <button type="button" id="btn-print-student" class="btn btn-secondary" ${!w.planApproved || !w.items.length ? 'disabled' : ''}>🖨 Öğrenci Kitapçığı (A4)</button>
+                <button type="button" id="btn-print-source-list" class="btn btn-ghost" ${!w.items.length ? 'disabled' : ''}>📋 Veli Kaynak Listesi</button>
+              </div>
+            </div>
+
+            <div class="surface-card stack-md">
+              <div class="row-between">
+                <div>
+                  <div class="row-wrap">
+                    <span class="card-title">Haftalık Plan Onayı</span>
+                    ${w.planApproved ? '<span class="badge badge-success">Onaylandı</span>' : '<span class="badge badge-warning">Onay Bekliyor</span>'}
+                  </div>
+                  <p class="text-xs muted" style="margin-top:4px;">Günlük sınır: <strong>${p.dailyLimitMin} dk</strong> · Kaynak: <strong>${sourcePrefLabel(p.sourcePref)}</strong></p>
+                </div>
+                <button type="button" id="btn-toggle-approve" class="btn ${w.planApproved ? 'btn-secondary' : 'btn-primary'}">
+                  ${w.planApproved ? 'Onayı Geri Al' : 'Onaylıyorum, Kitapçığı Aç'}
+                </button>
+              </div>
+
+              ${dayTotals.length ? `
+                <div class="grid grid-5" style="border-top:1px solid var(--border);padding-top:12px;">
+                  ${dayTotals.map(d => `
+                    <div class="sub-card" style="${d.over ? 'border-color:var(--warning);' : ''}">
+                      <div class="text-xs font-bold">${d.day}</div>
+                      <div class="text-xs muted">${d.count} soru · <strong>${d.mins} dk</strong></div>
+                      ${d.over ? `<div class="text-xs" style="color:var(--warning);">Sınırı aşıyor</div>` : ''}
+                    </div>
+                  `).join('')}
+                </div>
+              ` : '<p class="text-xs muted">Henüz soru eklenmedi.</p>'}
+            </div>
+
+            <div class="surface-card stack-sm">
+              <div class="row-between">
+                <h3 class="card-title">Kitapçık Maddeleri (${w.items.length})</h3>
+                <span class="text-xs muted">Boş kitapçığı ve kaynak listesini saklayın.</span>
+              </div>
+              ${w.items.length === 0 ? '<p class="text-sm muted">Bu hafta için henüz soru yok.</p>' : w.items.map(it => `
+                <div class="sub-card row-between" style="align-items:flex-start;">
+                  <div class="stack-sm" style="flex:1;min-width:220px;">
+                    <div class="row-wrap">
+                      <span class="badge font-mono">${esc(it.code)}</span>
+                      <span class="badge">${esc(it.day)}</span>
+                      <span class="badge badge-primary">${esc(it.subject)}</span>
+                      <span class="badge">${esc(it.difficulty)}</span>
+                      <span class="text-xs muted">${it.minutes} dk · ${it.sourceType === 'book' ? 'Kitap: ' + esc(it.bookRef || '-') : 'AI üretimi'}</span>
+                      ${it.verified ? '<span class="badge badge-success">✓ Doğrulandı</span>' : '<span class="badge badge-warning">Kontrol bekliyor</span>'}
+                    </div>
+                    <div class="text-xs muted">Beceri: ${esc(it.skill)}</div>
+                    <div class="text-sm">${esc(it.prompt)}</div>
+                  </div>
+                  <div class="row-wrap">
+                    <button type="button" class="btn btn-ghost btn-sm" data-edit-item="${it.id}">Düzenle</button>
+                    <button type="button" class="btn btn-ghost btn-sm" data-del-item="${it.id}">Sil</button>
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+          </section>
+        `;
+      }
+
+      function renderEval1View() {
+        const w = getWeek();
+        const stats = computeSubjectStats(w.items, false);
+        const statuses = ['Doğru', 'Yanlış', 'Boş', 'Belirsiz', 'Eksik tarama', 'Değerlendirilemez'];
+        const mkCount = w.items.filter(i => i.eval1?.status === 'Yanlış' || i.eval1?.status === 'Boş').length;
+
+        return `
+          <section class="stack-lg">
+            <div class="section-head">
+              <div>
+                <h2 class="section-title">1 · İlk Çalışmayı Değerlendir</h2>
+                <p class="section-desc">Birincil gözlemi çıkarımdan ayırın. <strong>Bu aşamada çözüm, cevap anahtarı veya aile raporu hazırlanmaz.</strong></p>
+              </div>
+              <button type="button" id="btn-sync-makeup" class="btn btn-primary">Yanlış ve Boşları Telafiye Aktar (${mkCount}) →</button>
+            </div>
+
+            <div class="surface-card grid grid-3">
+              <div><label for="w-seen" class="field-label">Görülen Sayfalar</label><input id="w-seen" data-wf="seenPages" type="text" value="${esc(w.seenPages)}" /></div>
+              <div><label for="w-missing" class="field-label">Eksik Sayfalar</label><input id="w-missing" data-wf="missingPages" type="text" value="${esc(w.missingPages)}" /></div>
+              <div><label for="w-dups" class="field-label">Tekrar / Hafta Ayrımı</label><input id="w-dups" data-wf="duplicatesNote" type="text" value="${esc(w.duplicatesNote)}" /></div>
+            </div>
+
+            <div class="surface-card stack-sm">
+              <div class="row-between">
+                <h3 class="card-title">Ders Bazlı İlk Ölçüm</h3>
+                <span class="text-xs muted">Farklı derslerden tek yüzde üretilmez.</span>
+              </div>
+              <div class="table-wrap">
+                <table class="data-table">
+                  <thead><tr><th>Ders</th><th>Doğru / (D+Y)</th><th>Boş</th><th>Belirsiz</th><th>Eksik / Değ.</th></tr></thead>
+                  <tbody>
+                    ${stats.length ? stats.map(s => `
+                      <tr>
+                        <td class="font-bold">${esc(s.subject)}</td>
+                        <td class="font-mono text-xs">${esc(s.ratioText)}</td>
+                        <td>${s.blank}</td><td>${s.unclear}</td><td>${s.missing + s.ungradable}</td>
+                      </tr>
+                    `).join('') : '<tr><td colspan="5" class="muted">Madde yok.</td></tr>'}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+            <div class="surface-card stack-md">
+              <h3 class="card-title">Madde Bazlı Kontrol</h3>
+              ${w.items.map(it => `
+                <div class="sub-card stack-sm">
+                  <div class="row-between">
+                    <div class="row-wrap">
+                      <span class="badge font-mono">${esc(it.code)}</span>
+                      <span class="badge badge-primary">${esc(it.subject)}</span>
+                      <span class="text-xs muted">${esc(it.skill)}</span>
+                    </div>
+                    <label class="row-wrap text-xs" style="cursor:pointer;">
+                      <input type="checkbox" data-e1-id="${it.id}" data-e1-field="needsConfirm" ${it.eval1?.needsConfirm ? 'checked' : ''} />
+                      <span>Teyit iste</span>
+                    </label>
+                  </div>
+                  <div class="text-xs muted">${esc(it.prompt)}</div>
+                  <div class="grid grid-3">
+                    <div><label class="field-label">İlk Yanıt</label><input type="text" data-e1-id="${it.id}" data-e1-field="response" value="${esc(it.eval1?.response || '')}" /></div>
+                    <div>
+                      <label class="field-label">İlk Durum</label>
+                      <select data-e1-id="${it.id}" data-e1-field="status">${statuses.map(st => `<option ${it.eval1?.status === st ? 'selected' : ''}>${st}</option>`).join('')}</select>
+                    </div>
+                    <div><label class="field-label">Birincil Gözlem</label><input type="text" data-e1-id="${it.id}" data-e1-field="note" value="${esc(it.eval1?.note || '')}" /></div>
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+          </section>
+        `;
+      }
+
+      function renderMakeupView() {
+        const w = getWeek(), mkItems = getMakeupItems(w);
+        return `
+          <section class="stack-lg">
+            <div class="section-head">
+              <div>
+                <h2 class="section-title">2 · Hafta Sonu Telafisi (Cevapsız)</h2>
+                <p class="section-desc">İlk deneme yardımsız olsun; çocuk ilk cevabı silmesin. Cevaplı telafi gelmeden sonraki aşamaya geçmeyin.</p>
+              </div>
+              <div class="row-wrap">
+                <button type="button" id="btn-print-makeup" class="btn btn-primary" ${!mkItems.length ? 'disabled' : ''}>🖨 Cevapsız Telafi (A4)</button>
+                <button type="button" class="btn btn-secondary" data-go-view="eval2">Telafi Döndü →</button>
+              </div>
+            </div>
+
+            ${!mkItems.length ? `
+              <div class="surface-card stack-sm">
+                <div class="card-title">Net telafi ihtiyacı görünmüyor</div>
+                <label class="row-wrap text-sm" style="cursor:pointer;">
+                  <input type="checkbox" id="chk-makeup-not-needed" ${w.makeupNotNeeded ? 'checked' : ''} />
+                  <span>Veliyle teyit edildi: Bu hafta telafi gerekmedi.</span>
+                </label>
+              </div>
+            ` : ''}
+
+            <div class="surface-card stack-sm">
+              <h3 class="card-title">Telafi Eşleştirmesi (Cumartesi / Pazar)</h3>
+              <div class="table-wrap">
+                <table class="data-table">
+                  <thead><tr><th style="width:60px;">Telafi</th><th>Kod &amp; Ders</th><th>İlk Durum</th><th style="width:130px;">Gün</th><th style="width:150px;">Telafi Yeri</th></tr></thead>
+                  <tbody>
+                    ${w.items.map(it => {
+                      const st = it.eval1?.status || 'Boş';
+                      const cls = st === 'Doğru' ? 'badge-success' : (st === 'Yanlış' ? 'badge-error' : 'badge-warning');
+                      return `
+                        <tr>
+                          <td><input type="checkbox" data-mk-id="${it.id}" data-mk-field="include" ${it.makeup?.include ? 'checked' : ''} /></td>
+                          <td><div class="font-mono text-xs font-bold">${esc(it.code)} · ${esc(it.subject)}</div><div class="text-xs muted">${esc(it.skill)}</div></td>
+                          <td><span class="badge ${cls}">${esc(st)}</span></td>
+                          <td>
+                            <select data-mk-id="${it.id}" data-mk-field="day" ${!it.makeup?.include ? 'disabled' : ''}>
+                              <option ${it.makeup?.day==='Cumartesi'?'selected':''}>Cumartesi</option>
+                              <option ${it.makeup?.day==='Pazar'?'selected':''}>Pazar</option>
+                            </select>
+                          </td>
+                          <td><input type="text" data-mk-id="${it.id}" data-mk-field="slot" value="${esc(it.makeup?.slot || '')}" ${!it.makeup?.include ? 'disabled' : ''} /></td>
+                        </tr>
+                      `;
+                    }).join('')}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </section>
+        `;
+      }
+
+      function renderEval2View() {
+        const w = getWeek(), mkItems = getMakeupItems(w), solItems = getSolutionItems(w);
+        const fOpts = ['Düzeldi', 'Doğru kaldı', 'Yeniden zorlandı', 'Yanlış kaldı', 'Boş', 'Teyit bekliyor'];
+        const hOpts = ['Bilinmiyor', 'Yardımsız', 'İpucu verildi'];
+
+        return `
+          <section class="stack-lg">
+            <div class="section-head">
+              <div>
+                <h2 class="section-title">3 · Telafi Sonuçları ve Çözüm Kartları</h2>
+                <p class="section-desc">Yalnız telafide doğrulanmış yanlış ve boş sorulara çözüm hazırlanır; doğruya dönenler çıkarılır.</p>
+              </div>
+              <div class="row-wrap">
+                <button type="button" id="btn-print-solutions" class="btn btn-primary" ${!solItems.length ? 'disabled' : ''}>🖨 Çözüm Kartları (${solItems.length})</button>
+                <button type="button" class="btn btn-secondary" data-go-view="report">Aile Raporu →</button>
+              </div>
+            </div>
+
+            ${!mkItems.length ? '<div class="surface-card text-sm muted">Telafiye seçilmiş soru yok.</div>' : mkItems.map(it => {
+              const needsSol = ['Yanlış kaldı', 'Yeniden zorlandı', 'Boş'].includes(it.eval2?.finalStatus);
+              return `
+                <div class="surface-card stack-sm">
+                  <div class="row-between" style="border-bottom:1px solid var(--border);padding-bottom:8px;">
+                    <div class="row-wrap">
+                      <span class="badge font-mono">${esc(it.code)}</span>
+                      <span class="badge badge-primary">${esc(it.subject)}</span>
+                      <span class="text-xs muted">${esc(it.makeup?.slot || it.makeup?.day || '')}</span>
+                    </div>
+                    <div class="text-xs">İlk: <strong>${esc(it.eval1?.response || '(boş)')}</strong> (${esc(it.eval1?.status || '-')})</div>
+                  </div>
+                  <div class="text-xs muted">${esc(it.prompt)}</div>
+                  <div class="grid grid-4">
+                    <div><label class="field-label">Telafi Yanıtı</label><input type="text" data-e2-id="${it.id}" data-e2-field="response" value="${esc(it.eval2?.response || '')}" /></div>
+                    <div><label class="field-label">Yardım</label><select data-e2-id="${it.id}" data-e2-field="help">${hOpts.map(h => `<option ${it.eval2?.help===h?'selected':''}>${h}</option>`).join('')}</select></div>
+                    <div><label class="field-label">2. Deneme</label><input type="text" data-e2-id="${it.id}" data-e2-field="secondAttempt" value="${esc(it.eval2?.secondAttempt || '')}" /></div>
+                    <div><label class="field-label">Son Durum</label><select data-e2-id="${it.id}" data-e2-field="finalStatus">${fOpts.map(f => `<option ${it.eval2?.finalStatus===f?'selected':''}>${f}</option>`).join('')}</select></div>
+                  </div>
+                  ${needsSol ? `
+                    <div class="callout-card stack-sm">
+                      <div class="row-between"><span class="text-xs font-bold">Öğrenci Çözüm Kartı</span><span class="badge badge-warning">Çözüme dahil</span></div>
+                      <div class="grid grid-2">
+                        <div><label class="field-label">Neyi doğru yaptı?</label><input type="text" data-e2-id="${it.id}" data-e2-field="whatRight" value="${esc(it.eval2?.whatRight || '')}" /></div>
+                        <div><label class="field-label">Düzeltilecek adım</label><input type="text" data-e2-id="${it.id}" data-e2-field="fixStep" value="${esc(it.eval2?.fixStep || '')}" /></div>
+                        <div><label class="field-label">Doğru cevap</label><input type="text" data-e2-id="${it.id}" data-e2-field="correctAnswer" value="${esc(it.eval2?.correctAnswer || it.answer || '')}" /></div>
+                        <div><label class="field-label">Kısa kontrol ipucu</label><input type="text" data-e2-id="${it.id}" data-e2-field="tip" value="${esc(it.eval2?.tip || '')}" /></div>
+                      </div>
+                    </div>
+                  ` : `<div class="text-xs muted">${it.eval2?.finalStatus === 'Teyit bekliyor' ? 'Teyit bekleniyor.' : 'Doğruya döndü — çözüm dosyasına eklenmez.'}</div>`}
+                </div>
+              `;
+            }).join('')}
+          </section>
+        `;
+      }
+
+      function renderComparisonSVG(initStats, finalStats) {
+        if (!initStats.length) return '';
+        const rowH = 54, svgH = initStats.length * rowH + 34, maxW = 220;
+        const rows = initStats.map((s1, idx) => {
+          const s2 = finalStats.find(x => x.subject === s1.subject) || s1;
+          const y = 26 + idx * rowH;
+          const w1 = Math.round(((s1.pct ?? 0) / 100) * maxW);
+          const w2 = Math.round(((s2.pct ?? 0) / 100) * maxW);
+          return `
+            <text x="0" y="${y + 12}" fill="var(--foreground)" font-size="12" font-weight="700">${esc(s1.subject)}</text>
+            <rect x="105" y="${y}" width="${maxW}" height="12" rx="4" fill="var(--secondary)" />
+            <rect x="105" y="${y}" width="${w1}" height="12" rx="4" fill="var(--chart-2)" />
+            <text x="${112 + maxW}" y="${y + 10}" fill="var(--muted-foreground)" font-size="12">İlk: ${esc(s1.ratioText)}</text>
+            <rect x="105" y="${y + 18}" width="${maxW}" height="12" rx="4" fill="var(--secondary)" />
+            <rect x="105" y="${y + 18}" width="${w2}" height="12" rx="4" fill="var(--chart-1)" />
+            <text x="${112 + maxW}" y="${y + 28}" fill="var(--foreground)" font-size="12" font-weight="700">Son: ${esc(s2.ratioText)}</text>
+          `;
+        }).join('');
+        return `<div class="table-wrap"><svg viewBox="0 0 510 ${svgH}" style="width:100%;max-width:560px;height:auto;" role="img" aria-label="Ders bazlı karşılaştırma"><rect x="105" y="4" width="10" height="10" rx="2" fill="var(--chart-2)"/><text x="120" y="13" fill="var(--muted-foreground)" font-size="12">İlk Çalışma</text><rect x="200" y="4" width="10" height="10" rx="2" fill="var(--chart-1)"/><text x="215" y="13" fill="var(--muted-foreground)" font-size="12">Telafi Sonrası</text>${rows}</svg></div>`;
+      }
+
+      function renderReportView() {
+        const w = getWeek(), r = w.report;
+        const initStats = computeSubjectStats(w.items, false);
+        const finalStats = computeSubjectStats(w.items, true);
+        return `
+          <section class="stack-lg">
+            <div class="section-head">
+              <div>
+                <h2 class="section-title">4 · Pazar Günü Tek Aile Raporu (En Fazla 2 Sayfa)</h2>
+                <p class="section-desc">Ailenin kitapçığı görmediğini varsayarak somut örnekler ve evde 3–5 dk çalışmalar yazın.</p>
+              </div>
+              <div class="row-wrap">
+                <button type="button" id="btn-print-report" class="btn btn-primary">🖨 2 Sayfalık Rapor (A4)</button>
+                <button type="button" class="btn btn-secondary" data-go-view="next">Yeni Hafta →</button>
+              </div>
+            </div>
+
+            <div class="surface-card stack-md">
+              <h3 class="card-title">Sayfa 1 — Ne Değişti?</h3>
+              ${renderComparisonSVG(initStats, finalStats)}
+              <div><label for="rep-strength" class="field-label">1 Güçlü Yan</label><textarea id="rep-strength" rows="2">${esc(r.strength)}</textarea></div>
+              <div><label for="rep-prios" class="field-label">En Fazla 3 Öncelik (her satıra bir öncelik)</label><textarea id="rep-prios" rows="3">${esc((r.priorities || []).join('\n'))}</textarea></div>
+              <div class="stack-sm">
+                <div class="row-between">
+                  <span class="text-xs font-bold">Önemli Örnekler</span>
+                  <button type="button" id="btn-add-rep-example" class="btn btn-ghost btn-sm">+ Örnek Ekle</button>
+                </div>
+                ${(r.examples || []).map(ex => `
+                  <div class="sub-card stack-sm">
+                    <div class="grid grid-2">
+                      <div><label class="field-label">Ne soruldu?</label><input type="text" data-ex-id="${ex.id}" data-ex-field="asked" value="${esc(ex.asked)}" /></div>
+                      <div><label class="field-label">Çocuk ne cevap verdi?</label><input type="text" data-ex-id="${ex.id}" data-ex-field="childAnswer" value="${esc(ex.childAnswer)}" /></div>
+                      <div><label class="field-label">Doğru karşılık</label><input type="text" data-ex-id="${ex.id}" data-ex-field="correct" value="${esc(ex.correct)}" /></div>
+                      <div><label class="field-label">Ne tekrar edilmeli?</label><input type="text" data-ex-id="${ex.id}" data-ex-field="repeat" value="${esc(ex.repeat)}" /></div>
+                    </div>
+                    <div style="text-align:right;"><button type="button" class="btn btn-ghost btn-sm" data-del-ex="${ex.id}">Sil</button></div>
+                  </div>
+                `).join('')}
+              </div>
+            </div>
+
+            <div class="surface-card stack-md">
+              <div class="row-between">
+                <div>
+                  <h3 class="card-title">Sayfa 2 — Evde Ne Yapalım? (3–5 dk · En Fazla 3)</h3>
+                  <p class="text-xs muted">Yer, yetişkinin tam sözü, beklenen yanıt ve 2 gün sonraki yardımsız kontrol.</p>
+                </div>
+                <button type="button" id="btn-add-activity" class="btn btn-secondary btn-sm" ${(r.homeActivities||[]).length>=3?'disabled':''}>+ Ekle (${(r.homeActivities||[]).length}/3)</button>
+              </div>
+              ${(r.homeActivities || []).map((act, i) => `
+                <div class="sub-card stack-sm">
+                  <div class="row-between"><span class="text-xs font-bold">Çalışma ${i+1}</span><button type="button" class="btn btn-ghost btn-sm" data-del-act="${act.id}">Sil</button></div>
+                  <div class="grid grid-2">
+                    <div><label class="field-label">Yer ve Süre</label><input type="text" data-act-id="${act.id}" data-act-field="place" value="${esc(act.place)}" /></div>
+                    <div><label class="field-label">Beklenen Yanıt</label><input type="text" data-act-id="${act.id}" data-act-field="expected" value="${esc(act.expected)}" /></div>
+                  </div>
+                  <div><label class="field-label">Yetişkin tam olarak ne söyleyecek?</label><textarea data-act-id="${act.id}" data-act-field="adultScript" rows="2">${esc(act.adultScript)}</textarea></div>
+                  <div><label class="field-label">İki gün sonraki yardımsız kontrol</label><input type="text" data-act-id="${act.id}" data-act-field="checkInTwoDays" value="${esc(act.checkInTwoDays)}" /></div>
+                </div>
+              `).join('')}
+            </div>
+          </section>
+        `;
+      }
+
+      function renderNextView() {
+        const c = getChild(), w = getWeek();
+        const sp = w.nextSplit || { gap: 40, newTopic: 35, retention: 25 };
+        const tot = sp.gap + sp.newTopic + sp.retention;
+        const lim = Number(c.profile.dailyLimitMin) || 20;
+        const rec = generateContinueRecord();
+        return `
+          <section class="stack-lg">
+            <div class="section-head">
+              <div>
+                <h2 class="section-title">5 · Yeni Haftayı Planla &amp; Kayıt</h2>
+                <p class="section-desc">Önce okulun geldiği konuyu yazın. Kalıcılığı farklı günde farklı soruyla kontrol edin.</p>
+              </div>
+              <button type="button" id="btn-start-next-week" class="btn btn-primary">+ Hafta ${c.weeks.length + 1} Başlat</button>
+            </div>
+
+            <div class="grid grid-2">
+              <div class="surface-card stack-sm">
+                <h3 class="card-title">Yeni Hafta Dağılımı (%40 / %35 / %25)</h3>
+                <div><div class="row-between text-xs"><span>Eksikler</span><span class="font-mono font-bold">%${sp.gap} (~${Math.round(lim*sp.gap/100)} dk)</span></div><input type="range" min="0" max="100" step="5" value="${sp.gap}" data-split="gap" style="width:100%;" /></div>
+                <div><div class="row-between text-xs"><span>Yeni Konular</span><span class="font-mono font-bold">%${sp.newTopic} (~${Math.round(lim*sp.newTopic/100)} dk)</span></div><input type="range" min="0" max="100" step="5" value="${sp.newTopic}" data-split="newTopic" style="width:100%;" /></div>
+                <div><div class="row-between text-xs"><span>Kalıcılık Kontrolü</span><span class="font-mono font-bold">%${sp.retention} (~${Math.round(lim*sp.retention/100)} dk)</span></div><input type="range" min="0" max="100" step="5" value="${sp.retention}" data-split="retention" style="width:100%;" /></div>
+                <div class="text-xs font-bold" style="color:${tot===100?'var(--success)':'var(--warning)'};">Toplam: %${tot}</div>
+              </div>
+              <div class="surface-card stack-sm">
+                <h3 class="card-title">Okulun İlerleyişi ve Yardımsız Kontrol</h3>
+                <div><label for="w-school-prog" class="field-label">Okulda yeni geçilen konular</label><textarea id="w-school-prog" data-wf="schoolProgress" rows="2">${esc(w.schoolProgress)}</textarea></div>
+                <div><label for="w-fam-obs" class="field-label">Aile gözlemi</label><input id="w-fam-obs" data-wf="familyObservation" type="text" value="${esc(w.familyObservation)}" /></div>
+                <div><label for="w-next-check" class="field-label">Sonraki yardımsız kontrol</label><input id="w-next-check" data-wf="nextUnassistedCheck" type="text" value="${esc(w.nextUnassistedCheck)}" /></div>
+              </div>
+            </div>
+
+            <div class="surface-card stack-sm">
+              <div class="row-between">
+                <h3 class="card-title">Kaldığınız Yerden Devam Edin (Kısa Kayıt)</h3>
+                <div class="row-wrap">
+                  <button type="button" id="btn-copy-record-inline" class="btn btn-primary btn-sm">Kopyala</button>
+                  <button type="button" id="btn-share-record-inline" class="btn btn-secondary btn-sm">Paylaş</button>
+                  <button type="button" id="btn-download-record-inline" class="btn btn-ghost btn-sm">.txt Kaydet</button>
+                </div>
+              </div>
+              <pre class="code-box">${esc(rec)}</pre>
+            </div>
+          </section>
+        `;
+      }
+
+      // ==================== A4 PRINT BUILDERS ====================
+      const spacePx = s => s === 'short' ? 82 : (s === 'tall' ? 216 : 135);
+
+      function printStudentBooklet(isMakeup) {
+        const c = getChild(), w = getWeek();
+        const items = isMakeup ? getMakeupItems(w) : w.items;
+        if (!items.length) return;
+        const groups = new Map();
+        for (const it of items) {
+          const d = isMakeup ? (it.makeup?.day || 'Cumartesi') : (it.day || 'Pazartesi');
+          if (!groups.has(d)) groups.set(d, []);
+          groups.get(d).push(it);
+        }
+        const hasBook = items.some(i => i.sourceType === 'book');
+        let pn = 0;
+        const html = Array.from(groups.entries()).map(([day, list]) => {
+          pn++;
+          return `
+            <div class="print-page">
+              <div style="display:flex;justify-content:space-between;border-bottom:2px solid #222;padding-bottom:6px;margin-bottom:12px;">
+                <div><strong style="font-size:14pt;">${esc(w.title)} · ${isMakeup ? 'Hafta Sonu Telafisi' : 'Öğrenci Kitapçığı'}</strong>
+                <div style="font-size:10pt;color:#444;">Gün: ${esc(day)} · ${esc(c.profile.grade)}</div></div>
+                <div style="font-size:10pt;font-weight:bold;">Sayfa ${pn}</div>
+              </div>
+              ${hasBook && pn === 1 ? '<div class="print-box" style="background:#f8f8f8;font-size:9.5pt;"><strong>Not:</strong> Kitap maddeleri için ilgili çalışma kitabı gereklidir.</div>' : ''}
+              ${isMakeup && pn === 1 ? '<div class="print-box" style="background:#f8f8f8;font-size:9.5pt;"><strong>Veli Notu:</strong> İlk deneme yardımsız olsun. Çocuk ilk cevabı silmesin. Yardım verilirse ipucunu ve ikinci cevabı ayrı kaydedin.</div>' : ''}
+              ${list.map((it, idx) => `
+                <div class="print-box print-avoid-break">
+                  <div style="display:flex;justify-content:space-between;font-size:9.5pt;margin-bottom:6px;">
+                    <strong>${idx+1}. [${esc(it.code)}] ${esc(it.subject)}</strong>
+                    <span>${it.sourceType === 'book' ? 'Kitap: ' + esc(it.bookRef || '') : ''}</span>
+                  </div>
+                  <div style="margin-bottom:10px;">${esc(it.prompt)}</div>
+                  <div class="print-lines" style="height:${spacePx(it.space)}px;border:1px dashed #aaa;border-radius:4px;margin-bottom:8px;"></div>
+                  <div style="font-size:9.5pt;display:flex;gap:18px;flex-wrap:wrap;"><span>☐ Kendim yaptım</span><span>☐ İpucu aldım</span><span>☐ Boş bıraktım</span></div>
+                </div>
+              `).join('')}
+            </div>`;
+        }).join('');
+        triggerPrint(html, `${w.title} - ${isMakeup ? 'Telafi' : 'Ogrenci Kitapcigi'}`);
+      }
+
+      function printSourceList() {
+        const c = getChild(), w = getWeek();
+        const html = `
+          <div class="print-page">
+            <h2 style="margin:0 0 4px;">Veli Kaynak Listesi · ${esc(w.title)} (${esc(c.profile.grade)})</h2>
+            <p style="font-size:9.5pt;color:#444;margin:0 0 12px;">Öğrenci çıktısından ayrı saklayın.</p>
+            <table class="print-table">
+              <thead><tr><th>Kod</th><th>Gün</th><th>Ders</th><th>Beceri</th><th>Zorluk</th><th>Kaynak</th><th>Doğrulanmış Cevap</th></tr></thead>
+              <tbody>${w.items.map(it => `<tr><td><strong>${esc(it.code)}</strong></td><td>${esc(it.day)}</td><td>${esc(it.subject)}</td><td>${esc(it.skill)}</td><td>${esc(it.difficulty)}</td><td>${it.sourceType==='book'?esc(it.bookRef||'Kitap'):'AI üretimi'}</td><td>${esc(it.answer||'-')}</td></tr>`).join('')}</tbody>
+            </table>
+          </div>`;
+        triggerPrint(html, `${w.title} - Veli Kaynak Listesi`);
+      }
+
+      function printSolutionCards() {
+        const w = getWeek(), sols = getSolutionItems(w);
+        if (!sols.length) return;
+        const html = `
+          <div class="print-page">
+            <h2 style="margin:0 0 4px;">${esc(w.title)} · Telafi Sonrası Öğrenci Çözüm Kartları</h2>
+            <p style="font-size:9.5pt;color:#444;margin:0 0 12px;">Yalnız telafide doğrulanmış yanlış ve boş kalan maddeleri içerir.</p>
+            ${sols.map(it => `
+              <div class="print-box print-avoid-break" style="display:grid;grid-template-columns:1fr 1fr;gap:14px;">
+                <div style="border-right:1px solid #ccc;padding-right:10px;">
+                  <div style="font-size:9.5pt;font-weight:bold;margin-bottom:4px;">[${esc(it.code)}] ${esc(it.subject)} · ${esc(it.skill)}</div>
+                  <div>${esc(it.prompt)}</div>
+                </div>
+                <div style="font-size:10pt;">
+                  <div><strong>Telafi cevabı:</strong> ${esc(it.eval2?.response || '(boş)')}</div>
+                  <div style="margin-top:4px;"><strong>Neyi doğru yaptı:</strong> ${esc(it.eval2?.whatRight || '-')}</div>
+                  <div style="margin-top:4px;"><strong>Düzeltilecek adım:</strong> ${esc(it.eval2?.fixStep || '-')}</div>
+                  <div style="margin-top:4px;"><strong>Doğru cevap:</strong> ${esc(it.eval2?.correctAnswer || it.answer || '-')}</div>
+                  <div style="margin-top:4px;"><strong>Kısa kontrol ipucu:</strong> ${esc(it.eval2?.tip || '-')}</div>
+                </div>
+              </div>
+            `).join('')}
+          </div>`;
+        triggerPrint(html, `${w.title} - Cozum Kartlari`);
+      }
+
+      function printFamilyReport() {
+        const c = getChild(), w = getWeek(), r = w.report;
+        const s1 = computeSubjectStats(w.items, false), s2 = computeSubjectStats(w.items, true);
+        const html = `
+          <div class="print-page">
+            <div style="display:flex;justify-content:space-between;border-bottom:2px solid #222;padding-bottom:6px;margin-bottom:12px;">
+              <div><strong style="font-size:14pt;">Pazar Aile Raporu · ${esc(w.title)}</strong><div style="font-size:10pt;color:#444;">Sayfa 1 — Ne Değişti? · ${esc(c.profile.grade)}</div></div>
+              <div style="font-size:10pt;">${esc(todayISO())}</div>
+            </div>
+            ${w.makeupNotNeeded ? '<p><strong>Not:</strong> Telafi gerekmedi.</p>' : ''}
+            <table class="print-table">
+              <thead><tr><th>Ders</th><th>İlk Çalışma</th><th>Telafi Sonrası</th><th>Boş / Belirsiz</th></tr></thead>
+              <tbody>${s1.map(a => { const b = s2.find(x => x.subject === a.subject) || a; return `<tr><td><strong>${esc(a.subject)}</strong></td><td>${esc(a.ratioText)}</td><td><strong>${esc(b.ratioText)}</strong></td><td>İlk: ${a.blank} boş, ${a.unclear} belirsiz · Son: ${b.blank} boş, ${b.unclear} belirsiz</td></tr>`; }).join('')}</tbody>
+            </table>
+            <div class="print-box"><strong>Güçlü Yan:</strong> ${esc(r.strength || '-')}</div>
+            <div class="print-box"><strong>Öncelikler:</strong><ul style="margin:4px 0 0 18px;padding:0;">${(r.priorities||[]).filter(Boolean).slice(0,3).map(x=>`<li>${esc(x)}</li>`).join('')||'<li>-</li>'}</ul></div>
+            ${(r.examples||[]).map(ex=>`<div class="print-box print-avoid-break" style="font-size:10pt;"><div><strong>Ne soruldu:</strong> ${esc(ex.asked)}</div><div><strong>Çocuğun cevabı:</strong> ${esc(ex.childAnswer)}</div><div><strong>Doğru karşılık:</strong> ${esc(ex.correct)}</div><div><strong>Tekrar:</strong> ${esc(ex.repeat)}</div></div>`).join('')}
+          </div>
+          <div class="print-page">
+            <div style="display:flex;justify-content:space-between;border-bottom:2px solid #222;padding-bottom:6px;margin-bottom:12px;">
+              <div><strong style="font-size:14pt;">Pazar Aile Raporu · ${esc(w.title)}</strong><div style="font-size:10pt;color:#444;">Sayfa 2 — Evde Ne Yapalım? (3–5 dk)</div></div>
+              <div style="font-size:10pt;">Sayfa 2 / 2</div>
+            </div>
+            ${(r.homeActivities||[]).slice(0,3).map((a,i)=>`<div class="print-box print-avoid-break" style="font-size:10.5pt;"><div style="font-weight:bold;margin-bottom:6px;">${i+1}. Çalışma — ${esc(a.place)}</div><div style="margin-bottom:4px;"><strong>Yetişkin ne söyleyecek:</strong> ${esc(a.adultScript)}</div><div style="margin-bottom:4px;"><strong>Beklenen yanıt:</strong> ${esc(a.expected)}</div><div><strong>İki gün sonraki yardımsız kontrol:</strong> ${esc(a.checkInTwoDays)}</div></div>`).join('')}
+          </div>`;
+        triggerPrint(html, `${w.title} - Pazar Aile Raporu`);
+      }
+
+      // ==================== RENDER & EVENTS ====================
+      function render() {
+        renderChrome();
+        const main = document.getElementById('main-content');
+        const map = { profile: renderProfileView, booklet: renderBookletView, eval1: renderEval1View, makeup: renderMakeupView, eval2: renderEval2View, report: renderReportView, next: renderNextView };
+        main.innerHTML = (map[state.activeView] || renderProfileView)();
+        bindViewEvents();
+      }
+
+      function openItemModal(editId) {
+        const c = getChild(), w = getWeek();
+        const dlg = document.getElementById('dlg-item');
+        const warn = document.getElementById('dlg-item-source-warn');
+        if (editId) {
+          const it = w.items.find(x => x.id === editId);
+          if (!it) return;
+          document.getElementById('dlg-item-title').textContent = `Soruyu Düzenle (${it.code})`;
+          document.getElementById('item-id').value = it.id;
+          document.getElementById('item-code').value = it.code;
+          document.getElementById('item-day').value = it.day;
+          document.getElementById('item-subject').value = it.subject;
+          document.getElementById('item-difficulty').value = it.difficulty;
+          document.getElementById('item-skill').value = it.skill;
+          document.getElementById('item-minutes').value = it.minutes;
+          document.getElementById('item-source-type').value = it.sourceType;
+          document.getElementById('item-book-ref').value = it.bookRef || '';
+          document.getElementById('item-prompt').value = it.prompt;
+          document.getElementById('item-space').value = it.space || 'medium';
+          document.getElementById('item-category').value = it.category || 'new';
+          document.getElementById('item-answer').value = it.answer || '';
+          document.getElementById('item-verified').checked = !!it.verified;
+        } else {
+          document.getElementById('form-item').reset();
+          document.getElementById('dlg-item-title').textContent = 'Yeni Soru / Etkinlik Ekle';
+          document.getElementById('item-id').value = '';
+          document.getElementById('item-code').value = `H${String(w.number).padStart(2,'0')}-S${String(w.items.length+1).padStart(2,'0')}`;
+          document.getElementById('item-source-type').value = c.profile.sourcePref === 'own' ? 'book' : 'ai';
+          document.getElementById('item-minutes').value = 5;
+        }
+        const updWarn = () => warn.classList.toggle('hidden', !(c.profile.sourcePref === 'own' && document.getElementById('item-source-type').value === 'ai'));
+        updWarn();
+        document.getElementById('item-source-type').onchange = updWarn;
+        dlg.showModal();
+      }
+
+      function createNextWeek() {
+        const c = getChild(), num = c.weeks.length + 1;
+        const nw = {
+          id: uid(), number: num, title: `Hafta ${num}`, planApproved: false,
+          seenPages: '', missingPages: 'Yok', duplicatesNote: 'Yok', makeupNotNeeded: false,
+          schoolProgress: '', familyObservation: '', nextUnassistedCheck: '',
+          nextSplit: { gap: 40, newTopic: 35, retention: 25 },
+          report: { strength: '', priorities: [], examples: [], homeActivities: [] }, items: []
+        };
+        c.weeks.push(nw); c.activeWeekId = nw.id; state.activeView = 'booklet';
+        saveState(); render(); showToast(`Hafta ${num} oluşturuldu`);
+      }
+
+      function shareRecord() {
+        const rec = generateContinueRecord();
+        if (hasBridge()) window.AndroidBridge.shareText('Evde Ödev Takibi Kaydı', rec);
+        else copyText(rec, 'Paylaşım için panoya kopyalandı');
+      }
+
+      function bindViewEvents() {
+        const c = getChild(), w = getWeek();
+        document.querySelectorAll('[data-go-view]').forEach(b => b.addEventListener('click', () => { state.activeView = b.dataset.goView; saveState(); render(); }));
+        document.querySelectorAll('[data-pf]').forEach(el => el.addEventListener('input', () => { c.profile[el.dataset.pf] = el.type === 'number' ? Number(el.value) : el.value; saveState(); }));
+        document.querySelectorAll('input[name="sourcePref"]').forEach(r => r.addEventListener('change', () => { c.profile.sourcePref = r.value; saveState(); render(); showToast('Kaynak tercihi güncellendi'); }));
+        document.getElementById('pf-diag')?.addEventListener('change', e => { c.profile.diagnosticNeeded = e.target.checked; saveState(); });
+        document.getElementById('btn-add-skill')?.addEventListener('click', () => { c.profile.skills.push({ id: uid(), name: '', level: 'Henüz gözlenmedi', basis: '' }); saveState(); render(); });
+        document.querySelectorAll('[data-skill-id]').forEach(el => el.addEventListener('input', () => { const sk = c.profile.skills.find(x => x.id === el.dataset.skillId); if (sk) { sk[el.dataset.skillField] = el.value; saveState(); } }));
+        document.querySelectorAll('[data-del-skill]').forEach(b => b.addEventListener('click', () => { c.profile.skills = c.profile.skills.filter(x => x.id !== b.dataset.delSkill); saveState(); render(); }));
+
+        document.getElementById('btn-add-item')?.addEventListener('click', () => openItemModal(null));
+        document.getElementById('btn-toggle-approve')?.addEventListener('click', () => { w.planApproved = !w.planApproved; saveState(); render(); showToast(w.planApproved ? 'Plan onaylandı' : 'Onay kaldırıldı'); });
+        document.querySelectorAll('[data-edit-item]').forEach(b => b.addEventListener('click', () => openItemModal(b.dataset.editItem)));
+        document.querySelectorAll('[data-del-item]').forEach(b => b.addEventListener('click', () => { w.items = w.items.filter(x => x.id !== b.dataset.delItem); saveState(); render(); }));
+        document.getElementById('btn-print-student')?.addEventListener('click', () => printStudentBooklet(false));
+        document.getElementById('btn-print-source-list')?.addEventListener('click', printSourceList);
+
+        document.querySelectorAll('[data-wf]').forEach(el => el.addEventListener('input', () => { w[el.dataset.wf] = el.value; saveState(); }));
+        document.querySelectorAll('[data-e1-id]').forEach(el => el.addEventListener(el.type==='checkbox'||el.tagName==='SELECT'?'change':'input', () => {
+          const it = w.items.find(x => x.id === el.dataset.e1Id); if (!it) return;
+          it.eval1 = it.eval1 || {}; it.eval1[el.dataset.e1Field] = el.type === 'checkbox' ? el.checked : el.value;
+          saveState(); if (el.tagName === 'SELECT') render();
+        }));
+        document.getElementById('btn-sync-makeup')?.addEventListener('click', () => {
+          let i = 0;
+          w.items.forEach(it => {
+            const need = it.eval1?.status === 'Yanlış' || it.eval1?.status === 'Boş';
+            it.makeup = it.makeup || { include: false, day: 'Cumartesi', slot: '' };
+            it.makeup.include = need;
+            if (need) { i++; const d = i % 2 === 1 ? 'Cumartesi' : 'Pazar'; it.makeup.day = d; it.makeup.slot = `${d} S.1`; }
+          });
+          w.makeupNotNeeded = i === 0; state.activeView = 'makeup'; saveState(); render(); showToast(`${i} madde telafiye aktarıldı`);
+        });
+
+        document.querySelectorAll('[data-mk-id]').forEach(el => el.addEventListener(el.type==='checkbox'||el.tagName==='SELECT'?'change':'input', () => {
+          const it = w.items.find(x => x.id === el.dataset.mkId); if (!it) return;
+          it.makeup = it.makeup || { include: false, day: 'Cumartesi', slot: '' };
+          it.makeup[el.dataset.mkField] = el.type === 'checkbox' ? el.checked : el.value;
+          saveState(); if (el.type === 'checkbox') render();
+        }));
+        document.getElementById('chk-makeup-not-needed')?.addEventListener('change', e => { w.makeupNotNeeded = e.target.checked; saveState(); });
+        document.getElementById('btn-print-makeup')?.addEventListener('click', () => printStudentBooklet(true));
+
+        document.querySelectorAll('[data-e2-id]').forEach(el => el.addEventListener(el.tagName==='SELECT'?'change':'input', () => {
+          const it = w.items.find(x => x.id === el.dataset.e2Id); if (!it) return;
+          it.eval2 = it.eval2 || {}; it.eval2[el.dataset.e2Field] = el.value;
+          saveState(); if (el.dataset.e2Field === 'finalStatus') render();
+        }));
+        document.getElementById('btn-print-solutions')?.addEventListener('click', printSolutionCards);
+
+        document.getElementById('rep-strength')?.addEventListener('input', e => { w.report.strength = e.target.value; saveState(); });
+        document.getElementById('rep-prios')?.addEventListener('input', e => { w.report.priorities = e.target.value.split('\n').slice(0, 3); saveState(); });
+        document.getElementById('btn-add-rep-example')?.addEventListener('click', () => { w.report.examples.push({ id: uid(), asked: '', childAnswer: '', correct: '', repeat: '' }); saveState(); render(); });
+        document.querySelectorAll('[data-ex-id]').forEach(el => el.addEventListener('input', () => { const ex = w.report.examples.find(x => x.id === el.dataset.exId); if (ex) { ex[el.dataset.exField] = el.value; saveState(); } }));
+        document.querySelectorAll('[data-del-ex]').forEach(b => b.addEventListener('click', () => { w.report.examples = w.report.examples.filter(x => x.id !== b.dataset.delEx); saveState(); render(); }));
+        document.getElementById('btn-add-activity')?.addEventListener('click', () => { if ((w.report.homeActivities||[]).length>=3) return; w.report.homeActivities.push({ id: uid(), place: '', adultScript: '', expected: '', checkInTwoDays: '' }); saveState(); render(); });
+        document.querySelectorAll('[data-act-id]').forEach(el => el.addEventListener('input', () => { const a = w.report.homeActivities.find(x => x.id === el.dataset.actId); if (a) { a[el.dataset.actField] = el.value; saveState(); } }));
+        document.querySelectorAll('[data-del-act]').forEach(b => b.addEventListener('click', () => { w.report.homeActivities = w.report.homeActivities.filter(x => x.id !== b.dataset.delAct); saveState(); render(); }));
+        document.getElementById('btn-print-report')?.addEventListener('click', printFamilyReport);
+
+        document.querySelectorAll('[data-split]').forEach(sl => sl.addEventListener('input', () => { w.nextSplit = w.nextSplit || { gap: 40, newTopic: 35, retention: 25 }; w.nextSplit[sl.dataset.split] = Number(sl.value); saveState(); render(); }));
+        document.getElementById('btn-start-next-week')?.addEventListener('click', createNextWeek);
+        document.getElementById('btn-copy-record-inline')?.addEventListener('click', () => copyText(generateContinueRecord(), 'Kayıt kopyalandı'));
+        document.getElementById('btn-share-record-inline')?.addEventListener('click', shareRecord);
+        document.getElementById('btn-download-record-inline')?.addEventListener('click', () => saveTextFile(`evde-odev-kayit-hafta-${w.number}.txt`, generateContinueRecord(), 'text/plain'));
+      }
+
+      document.getElementById('stage-nav').addEventListener('click', e => {
+        const b = e.target.closest('.nav-item'); if (!b) return;
+        state.activeView = b.dataset.view; saveState(); render();
+      });
+      document.getElementById('child-select').addEventListener('change', e => { state.activeChildId = e.target.value; saveState(); render(); });
+      document.getElementById('week-select').addEventListener('change', e => { getChild().activeWeekId = e.target.value; saveState(); render(); });
+      document.getElementById('btn-new-child').addEventListener('click', () => { document.getElementById('form-new-child').reset(); document.getElementById('dlg-new-child').showModal(); });
+      document.getElementById('btn-new-week').addEventListener('click', createNextWeek);
+      document.querySelectorAll('[data-close-dialog]').forEach(b => b.addEventListener('click', () => { const d = document.getElementById(b.dataset.closeDialog); if (d) { d.close('cancel'); d.returnValue = ''; } }));
+      document.querySelectorAll('dialog').forEach(d => d.addEventListener('close', () => { d.returnValue = ''; }));
+
+      document.getElementById('form-new-child').addEventListener('submit', e => {
+        e.preventDefault();
+        const label = document.getElementById('new-child-label').value.trim();
+        if (!label) return;
+        const cid = uid(), wid = uid();
+        state.children.push({
+          id: cid, label, activeWeekId: wid,
+          profile: {
+            date: todayISO(), grade: document.getElementById('new-child-grade').value.trim(),
+            language: document.getElementById('new-child-lang').value.trim() || 'Türkçe',
+            curriculum: document.getElementById('new-child-curriculum').value.trim() || 'MEB',
+            coveredTopics: '', uncoveredTopics: '', readingWriting: '', helpfulSupports: '', interests: '',
+            dailyLimitMin: 20, breakRule: '10–15 dk mola', schoolLoad: '', printPrefs: 'Siyah-beyaz A4',
+            sourcePref: 'ai', subjectSourceNotes: 'AI ile özgün sorular (varsayılan)',
+            priorities: '', observationGoal: '', diagnosticNeeded: true, skills: []
+          },
+          weeks: [{
+            id: wid, number: 1, title: 'Hafta 1', planApproved: false, seenPages: '', missingPages: 'Yok', duplicatesNote: 'Yok',
+            makeupNotNeeded: false, schoolProgress: '', familyObservation: '', nextUnassistedCheck: '',
+            nextSplit: { gap: 40, newTopic: 35, retention: 25 },
+            report: { strength: '', priorities: [], examples: [], homeActivities: [] }, items: []
+          }]
+        });
+        state.activeChildId = cid; state.activeView = 'profile';
+        saveState(); document.getElementById('dlg-new-child').close('save'); render(); showToast('Profil oluşturuldu');
+      });
+
+      document.getElementById('form-item').addEventListener('submit', e => {
+        e.preventDefault();
+        const w = getWeek(), editId = document.getElementById('item-id').value;
+        const payload = {
+          code: document.getElementById('item-code').value.trim(),
+          day: document.getElementById('item-day').value,
+          subject: document.getElementById('item-subject').value.trim(),
+          difficulty: document.getElementById('item-difficulty').value,
+          skill: document.getElementById('item-skill').value.trim(),
+          minutes: Number(document.getElementById('item-minutes').value) || 5,
+          sourceType: document.getElementById('item-source-type').value,
+          bookRef: document.getElementById('item-book-ref').value.trim(),
+          prompt: document.getElementById('item-prompt').value.trim(),
+          space: document.getElementById('item-space').value,
+          category: document.getElementById('item-category').value,
+          answer: document.getElementById('item-answer').value.trim(),
+          verified: document.getElementById('item-verified').checked
+        };
+        if (editId) {
+          const ex = w.items.find(x => x.id === editId);
+          if (ex) Object.assign(ex, payload);
+        } else {
+          w.items.push({
+            id: uid(), ...payload,
+            eval1: { response: '', status: 'Boş', needsConfirm: false, note: '' },
+            makeup: { include: false, day: 'Cumartesi', slot: '' },
+            eval2: { response: '', help: 'Bilinmiyor', secondAttempt: '', finalStatus: 'Boş', whatRight: '', fixStep: '', correctAnswer: payload.answer, tip: '' }
+          });
+        }
+        saveState(); document.getElementById('dlg-item').close('save'); render(); showToast(editId ? 'Soru güncellendi' : 'Soru eklendi');
+      });
+
+      document.getElementById('btn-open-export').addEventListener('click', () => {
+        document.getElementById('export-record-preview').textContent = generateContinueRecord();
+        const list = document.getElementById('prompt-buttons-list');
+        list.innerHTML = READY_PROMPTS.map((p, idx) => `
+          <button type="button" class="sub-card" style="text-align:left;cursor:pointer;" data-copy-prompt="${idx}">
+            <div class="text-xs font-bold">${esc(p.title)}</div>
+            <div class="text-xs muted" style="margin-top:2px;">${esc(p.text.slice(0, 75))}${p.text.length>75?'…':''}</div>
+          </button>
+        `).join('');
+        list.querySelectorAll('[data-copy-prompt]').forEach(b => b.addEventListener('click', () => {
+          const pr = READY_PROMPTS[Number(b.dataset.copyPrompt)];
+          copyText(pr.text, `"${pr.title}" kopyalandı`);
+        }));
+        document.getElementById('dlg-export').showModal();
+      });
+
+      document.getElementById('btn-copy-record-modal').addEventListener('click', () => copyText(generateContinueRecord(), 'Kayıt kopyalandı'));
+      document.getElementById('btn-share-record-modal').addEventListener('click', shareRecord);
+      document.getElementById('btn-download-record-modal').addEventListener('click', () => saveTextFile(`evde-odev-kayit-hafta-${getWeek().number}.txt`, generateContinueRecord(), 'text/plain'));
+      document.getElementById('btn-backup-json').addEventListener('click', () => saveTextFile(`evde-odev-takibi-yedek-${todayISO()}.json`, JSON.stringify(state, null, 2), 'application/json'));
+      document.getElementById('input-import-json').addEventListener('change', e => {
+        const f = e.target.files?.[0]; if (!f) return;
+        const r = new FileReader();
+        r.onload = () => {
+          try {
+            const p = JSON.parse(String(r.result));
+            if (p && Array.isArray(p.children) && p.children.length) { state = p; saveState(); render(); showToast('Yedek yüklendi'); }
+            else showToast('Geçersiz yedek dosyası');
+          } catch { showToast('JSON okunamadı'); }
+        };
+        r.readAsText(f);
+        e.target.value = '';
+      });
+      document.getElementById('btn-reset-demo').addEventListener('click', () => { localStorage.removeItem(STORAGE_KEY); state = loadState(); saveState(); render(); showToast('Örnek veriler sıfırlandı'); });
+
+      render();
+    })();
+  </script>
+</body>
+</html>
