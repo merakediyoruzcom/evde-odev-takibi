@@ -6,7 +6,7 @@ Bu Android uygulaması, [Evde Ödev Takibi Kılavuzu (Sürüm 1.3)](https://afet
 
 ## Kurulum (APK İndir)
 
-1. Sağdaki **Releases** bölümünden son sürümü (`v1.3.0`) açın ve **`evde-odev-takibi-v1.3.0.apk`** dosyasını telefonunuza indirin.
+1. Doğrudan imzalı APK dosyasını indirin: **[evde-odev-takibi-v1.3.0.apk](https://github.com/merakediyoruzcom/evde-odev-takibi/raw/main/releases/evde-odev-takibi-v1.3.0.apk)** (Android 8.0+, ~39 KB)
 2. İndirilen APK dosyasına dokunun (gerekirse *"Bilinmeyen kaynaklardan uygulama yükleme"* iznini onaylayın).
 3. Uygulama tamamen çevrimdışı çalışır; veriler yalnızca cihazınızda (`localStorage`) tutulur.
 
